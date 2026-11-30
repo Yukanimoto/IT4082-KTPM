@@ -1,0 +1,17 @@
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/bluemoon_db?useSSL=false&serverTimezone=Asia/Ho_Chi_Minh
+    username: root
+    password: your_password
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: true
+
+app:
+  jwt:
+    secret: BlueMoonManagementSecretKeyForJwtAuth2026!@#
+    expiration-ms: 86400000
