@@ -1,14 +1,4 @@
-USE bluemoon_db;
-
--- tai khoan mau (admin / Admin@123)
-INSERT INTO users (full_name, username, email, phone, password_hash, role, is_active)
-VALUES (
-    'Nguyễn Văn Quản Trị',
-    'admin',
-    'admin@bluemoon.vn',
-    '0912345678',
-    '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy',
-    'ADMIN',
-    TRUE
-)
-ON DUPLICATE KEY UPDATE updated_at = CURRENT_TIMESTAMP;
+USE bluemoon_demo;
+INSERT IGNORE INTO households(id,code) VALUES (1,'H-1201'),(2,'H-1202');
+INSERT IGNORE INTO residents(id,full_name) VALUES (1,'Nguyễn Văn An'),(2,'Trần Thị Bình'),(3,'Nguyễn Minh Anh'),(4,'Lê Văn Nam');
+INSERT IGNORE INTO household_members(household_id,resident_id,relation_to_head) VALUES (1,1,'CHU_HO'),(1,2,'VO_CHONG');
