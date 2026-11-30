@@ -106,7 +106,7 @@ public class ReportRepository {
             params.add(kw);
         }
         if (status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status)) {
-            sql.append(" AND a.status = ?");
+            sql.append(" AND a.status = ? ");
             params.add(status.trim().toUpperCase());
         }
         sql.append(" ORDER BY a.floor ASC, a.apartment_code ASC");
@@ -140,7 +140,7 @@ public class ReportRepository {
             params.add("%" + keyword.trim() + "%");
         }
         if (status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status)) {
-            sql.append(" AND h.status = ?");
+            sql.append(" AND h.status = ? ");
             params.add(status.trim().toUpperCase());
         }
         sql.append(" ORDER BY h.household_code ASC");
@@ -177,7 +177,7 @@ public class ReportRepository {
             params.add(kw);
         }
         if (status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status)) {
-            sql.append(" AND r.residence_status = ?");
+            sql.append(" AND r.residence_status = ? ");
             params.add(status.trim().toUpperCase());
         }
         sql.append(" ORDER BY a.apartment_code ASC, r.id ASC");
@@ -218,7 +218,7 @@ public class ReportRepository {
             params.add(kw);
         }
         if (status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status)) {
-            sql.append(" AND fr.status = ?");
+            sql.append(" AND fr.status = ? ");
             params.add(status.trim().toUpperCase());
         }
         sql.append(" ORDER BY fc.billing_year DESC, fc.billing_month DESC, a.apartment_code ASC");
@@ -251,15 +251,15 @@ public class ReportRepository {
         List params = new ArrayList();
 
         if (month != null) {
-            sql.append(" AND fc.billing_month = ?");
+            sql.append(" AND fc.billing_month = ? ");
             params.add(month);
         }
         if (year != null) {
-            sql.append(" AND fc.billing_year = ?");
+            sql.append(" AND fc.billing_year = ? ");
             params.add(year);
         }
         if (category != null && !category.isBlank() && !"ALL".equalsIgnoreCase(category)) {
-            sql.append(" AND ft.category = ?");
+            sql.append(" AND ft.category = ? ");
             params.add(category.trim().toUpperCase());
         }
 
@@ -297,19 +297,19 @@ public class ReportRepository {
         List params = new ArrayList();
 
         if (month != null) {
-            sql.append(" AND fc.billing_month = ?");
+            sql.append(" AND fc.billing_month = ? ");
             params.add(month);
         }
         if (year != null) {
-            sql.append(" AND fc.billing_year = ?");
+            sql.append(" AND fc.billing_year = ? ");
             params.add(year);
         }
         if (category != null && !category.isBlank() && !"ALL".equalsIgnoreCase(category)) {
-            sql.append(" AND ft.category = ?");
+            sql.append(" AND ft.category = ? ");
             params.add(category.trim().toUpperCase());
         }
         if (status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status)) {
-            sql.append(" AND fr.status = ?");
+            sql.append(" AND fr.status = ? ");
             params.add(status.trim().toUpperCase());
         }
 
