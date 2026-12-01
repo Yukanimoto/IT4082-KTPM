@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import reportService from '../../services/reportService';
 
 const formatMoney = (val) => new Intl.NumberFormat('vi-VN').format(Number(val || 0)) + ' đ';
@@ -34,10 +35,19 @@ export default function Dashboard() {
   if (error) return <div className="alert alert-error">{error}</div>;
   if (!data) return null;
 
-  const { apartments, occupancyRate, residents, fees, collectionRate, campaignSummaries, recentPayments } = data;
+  const { apartments, occupancyRate, residents, fees, collectionRate, campaignSummaries, recentCampaigns = [], recentPayments } = data;
+  const categories = [
+    { key: 'MANDATORY', label: 'Phí bắt buộc' },
+    { key: 'VOLUNTARY', label: 'Đóng góp tự nguyện' },
+  ].map(category => {
+    const campaigns = campaignSummaries.filter(c => c.category === category.key);
+    const due = campaigns.reduce((sum, c) => sum + Number(c.totalDue), 0);
+    const paid = campaigns.reduce((sum, c) => sum + Number(c.totalPaid), 0);
+    return { ...category, due, paid, rate: due > 0 ? paid * 100 / due : 0 };
+  });
 
   return (
-    <div className="page-container">
+    <div className="page-container" lang="vi" translate="no">
       <div className="page-header">
         <div>
           <h2>Dashboard Tổng quan Chung cư BlueMoon</h2>
@@ -70,7 +80,7 @@ export default function Dashboard() {
         </div>
 
         <div className="stat-card amber">
-          <div className="stat-label">Tổng tiền đã thu</div>
+          <div className="stat-label">Phí bắt buộc đã thu</div>
           <div className="stat-value">{formatMoney(fees.totalAmountPaid)}</div>
           <div className="stat-sub">
             Đạt <strong>{collectionRate}%</strong> / {formatMoney(fees.totalAmountDue)}
@@ -81,12 +91,47 @@ export default function Dashboard() {
         </div>
 
         <div className="stat-card red">
-          <div className="stat-label">Công nợ còn thiếu</div>
+          <div className="stat-label">Công nợ phí bắt buộc</div>
           <div className="stat-value">{formatMoney(fees.totalAmountRemaining)}</div>
           <div className="stat-sub">
-            Chưa nộp: <strong>{fees.unpaidRecords}</strong> phiếu • Nộp một phần: <strong>{fees.partialRecords}</strong> phiếu
+            Đã nộp đủ: <strong>{fees.paidRecords}</strong> • Chưa nộp: <strong>{fees.unpaidRecords}</strong> • Một phần: <strong>{fees.partialRecords}</strong> • Quá hạn: <strong>{fees.overdueRecords}</strong>
           </div>
         </div>
+      </div>
+
+      <div className="dashboard-overview">
+      <section className="section-card dashboard-panel">
+        <div className="dashboard-panel-header">
+          <div className="section-title">Tình hình thu theo loại phí</div>
+          <Link className="dashboard-details-link" to="/statistics">Xem chi tiết →</Link>
+        </div>
+        {categories.map(category => (
+          <div className="dashboard-category" key={category.key}>
+            <div className="dashboard-category-heading">
+              <strong>{category.label}</strong>
+              <span className="dashboard-category-rate">{category.rate.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%</span>
+            </div>
+            <div className="dashboard-category-amount">{formatMoney(category.paid)} <span>đã thu / {formatMoney(category.due)}</span></div>
+            <div className="progress-bar" role="progressbar" aria-label={category.label} aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.min(100, category.rate)}>
+              <div className={`progress-fill ${category.key === 'VOLUNTARY' ? 'green' : ''}`} style={{ width: `${Math.max(0, Math.min(100, category.rate))}%` }} />
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <section className="section-card dashboard-panel">
+        <div className="section-title">Khoản thu mới tạo</div>
+        {recentCampaigns.length === 0 ? <div className="empty-state">Chưa có khoản thu nào.</div> : (
+          <ul className="dashboard-recent">
+            {recentCampaigns.map(c => (
+              <li key={c.id}>
+                <strong>{c.campaignName}</strong>
+                <span><span className={`badge ${c.category === 'MANDATORY' ? 'badge-info' : 'badge-neutral'}`}>{c.category === 'MANDATORY' ? 'Bắt buộc' : 'Tự nguyện'}</span> T{c.billingMonth}/{c.billingYear}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       </div>
 
       {/* BANG TIEN DO CAC DOT THU PHI */}
@@ -107,7 +152,9 @@ export default function Dashboard() {
               </tr>
             </thead>
             <tbody>
-              {campaignSummaries.map((c) => (
+              {campaignSummaries.length === 0 ? (
+                <tr><td colSpan="8" className="empty-state">Chưa có đợt thu nào.</td></tr>
+              ) : campaignSummaries.map((c) => (
                 <tr key={c.campaignId}>
                   <td className="font-bold">{c.campaignName}</td>
                   <td>
@@ -122,7 +169,7 @@ export default function Dashboard() {
                   <td className="text-right">{formatMoney(c.totalRemaining)}</td>
                   <td className="text-center">
                     <span className={`badge ${c.completionRate >= 100 ? 'badge-success' : 'badge-warning'}`}>
-                      {c.completionRate}%
+                      {Number(c.completionRate).toLocaleString('vi-VN')}%
                     </span>
                   </td>
                 </tr>

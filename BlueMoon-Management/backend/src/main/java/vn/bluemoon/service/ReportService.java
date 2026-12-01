@@ -42,7 +42,17 @@ public class ReportService {
         result.put("residents", residentStats);
         result.put("fees", feeStats);
         result.put("collectionRate", collectionRate);
-        result.put("campaignSummaries", reportRepository.getCampaignStatistics(null, null, "ALL", "ALL"));
+        List campaigns = reportRepository.getCampaignStatistics(null, null, "ALL", "ALL");
+        for (Object item : campaigns) {
+            Map campaign = (Map) item;
+            BigDecimal due = reportRepository.toBigDecimal(campaign.get("totalDue"));
+            BigDecimal paid = reportRepository.toBigDecimal(campaign.get("totalPaid"));
+            campaign.put("completionRate", due.signum() > 0
+                    ? paid.multiply(BigDecimal.valueOf(100)).divide(due, 1, RoundingMode.HALF_UP).doubleValue()
+                    : 0.0);
+        }
+        result.put("campaignSummaries", campaigns);
+        result.put("recentCampaigns", reportRepository.getRecentCampaigns());
         result.put("recentPayments", reportRepository.getRecentPayments(5));
         return result;
     }

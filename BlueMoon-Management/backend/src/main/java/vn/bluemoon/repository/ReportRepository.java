@@ -47,15 +47,31 @@ public class ReportRepository {
     public Map getOverallFeeStats() {
         String sql = """
             SELECT
-                COALESCE(SUM(amount_due), 0) AS totalAmountDue,
-                COALESCE(SUM(amount_paid), 0) AS totalAmountPaid,
-                COALESCE(SUM(amount_due - amount_paid), 0) AS totalAmountRemaining,
-                COALESCE(SUM(CASE WHEN status = 'PAID' THEN 1 ELSE 0 END), 0) AS paidRecords,
-                COALESCE(SUM(CASE WHEN status = 'PARTIAL' THEN 1 ELSE 0 END), 0) AS partialRecords,
-                COALESCE(SUM(CASE WHEN status = 'UNPAID' THEN 1 ELSE 0 END), 0) AS unpaidRecords
-            FROM fee_records
+                COALESCE(SUM(fr.amount_due), 0) AS totalAmountDue,
+                COALESCE(SUM(fr.amount_paid), 0) AS totalAmountPaid,
+                COALESCE(SUM(fr.amount_due - fr.amount_paid), 0) AS totalAmountRemaining,
+                COALESCE(SUM(CASE WHEN fr.status = 'PAID' THEN 1 ELSE 0 END), 0) AS paidRecords,
+                COALESCE(SUM(CASE WHEN fr.status = 'PARTIAL' THEN 1 ELSE 0 END), 0) AS partialRecords,
+                COALESCE(SUM(CASE WHEN fr.status = 'UNPAID' THEN 1 ELSE 0 END), 0) AS unpaidRecords,
+                COALESCE(SUM(CASE WHEN fc.due_date < CURRENT_DATE AND fr.amount_due > fr.amount_paid THEN 1 ELSE 0 END), 0) AS overdueRecords
+            FROM fee_records fr
+            JOIN fee_campaigns fc ON fc.id = fr.campaign_id
+            JOIN fee_types ft ON ft.id = fc.fee_type_id
+            WHERE ft.category = 'MANDATORY'
             """;
         return jdbcTemplate.queryForMap(sql);
+    }
+
+    public List getRecentCampaigns() {
+        return jdbcTemplate.queryForList("""
+            SELECT fc.id, fc.campaign_name AS campaignName, ft.category,
+                   fc.billing_month AS billingMonth, fc.billing_year AS billingYear,
+                   fc.due_date AS dueDate
+            FROM fee_campaigns fc
+            JOIN fee_types ft ON ft.id = fc.fee_type_id
+            ORDER BY fc.created_at DESC, fc.id DESC
+            LIMIT 5
+            """);
     }
 
     public List getRecentPayments(int limit) {
