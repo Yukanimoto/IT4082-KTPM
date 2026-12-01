@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import reportService from '../../services/reportService';
 
 const formatMoney = (val) => new Intl.NumberFormat('vi-VN').format(Number(val || 0)) + ' đ';
@@ -10,11 +10,14 @@ export default function Statistics() {
     category: 'ALL',
     status: 'ALL',
   });
-  const [data, setData] = useState(null);
+  const latestRequest = useRef(0);
+  const [result, setResult] = useState(null);
+  const data = result?.data;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const fetchStatistics = async (currentFilters = filters) => {
+    const requestId = ++latestRequest.current;
     setLoading(true);
     setError('');
     try {
@@ -26,11 +29,14 @@ export default function Statistics() {
       if (currentFilters.year) params.year = Number(currentFilters.year);
 
       const res = await reportService.getFeeStatistics(params);
-      setData(res.data.data);
+      if (requestId === latestRequest.current) {
+        setResult({ id: requestId, data: res.data.data });
+      }
     } catch (err) {
+      if (requestId !== latestRequest.current) return;
       setError(err.response?.data?.message || 'Không thể tải dữ liệu thống kê.');
     } finally {
-      setLoading(false);
+      if (requestId === latestRequest.current) setLoading(false);
     }
   };
 
@@ -58,7 +64,7 @@ export default function Statistics() {
   const details = data?.details || [];
 
   return (
-    <div className="page-container">
+    <div className="page-container" lang="vi" translate="no">
       <div className="page-header">
         <div>
           <h2>Thống kê các khoản thu</h2>
@@ -118,7 +124,7 @@ export default function Statistics() {
       {error && <div className="alert alert-error">{error}</div>}
 
       {data && (
-        <>
+        <Fragment key={result.id}>
           {/* 4 THE TONG HOP SO LIEU */}
           <div className="stats-grid">
             <div className="stat-card">
@@ -134,9 +140,9 @@ export default function Statistics() {
             </div>
 
             <div className="stat-card red">
-              <div className="stat-label">Số tiền còn thiếu</div>
-              <div className="stat-value">{formatMoney(summary.totalRemaining)}</div>
-              <div className="stat-sub">Cần tiếp tục đôn đốc thu hồi</div>
+              <div className="stat-label">Công nợ phí bắt buộc</div>
+              <div className="stat-value">{formatMoney(summary.mandatoryRemaining)}</div>
+              <div className="stat-sub">Tự nguyện chưa đóng: {formatMoney(summary.voluntaryRemaining)}</div>
             </div>
 
             <div className="stat-card amber">
@@ -163,7 +169,7 @@ export default function Statistics() {
                     <th className="text-right">Phải thu</th>
                     <th className="text-right">Đã thu</th>
                     <th className="text-right">Còn thiếu</th>
-                    <th className="text-center">Tỷ lệ</th>
+                    <th className="text-center">Tỷ lệ thu</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -175,7 +181,7 @@ export default function Statistics() {
                         <td className="font-bold">{c.campaignName}</td>
                         <td>{c.category === 'MANDATORY' ? 'Bắt buộc' : 'Tự nguyện'}</td>
                         <td className="text-center">T{c.billingMonth}/{c.billingYear}</td>
-                        <td className="text-center">{c.dueDate}</td>
+                        <td className="text-center">{c.dueDate ? new Date(c.dueDate).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '—'}</td>
                         <td className="text-center">
                           <span className="badge badge-success">{c.paidHouseholds}</span>{' '}
                           <span className="badge badge-warning">{c.partialHouseholds}</span>{' '}
@@ -185,9 +191,12 @@ export default function Statistics() {
                         <td className="text-right font-bold">{formatMoney(c.totalPaid)}</td>
                         <td className="text-right">{formatMoney(c.totalRemaining)}</td>
                         <td className="text-center">
-                          <span className={`badge ${c.completionRate >= 100 ? 'badge-success' : 'badge-warning'}`}>
-                            {c.completionRate}%
-                          </span>
+                          <div className="campaign-rate">
+                            <span>{Number(c.completionRate).toLocaleString('vi-VN')}%</span>
+                            <div className="campaign-rate-track" aria-hidden="true">
+                              <i style={{ width: Math.min(100, Math.max(0, c.completionRate)) + '%' }} />
+                            </div>
+                          </div>
                         </td>
                       </tr>
                     ))
@@ -243,7 +252,7 @@ export default function Statistics() {
               </table>
             </div>
           </div>
-        </>
+        </Fragment>
       )}
     </div>
   );

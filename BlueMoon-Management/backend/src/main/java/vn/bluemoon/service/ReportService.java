@@ -42,7 +42,7 @@ public class ReportService {
         result.put("residents", residentStats);
         result.put("fees", feeStats);
         result.put("collectionRate", collectionRate);
-        result.put("campaignSummaries", reportRepository.getCampaignStatistics(null, null, "ALL"));
+        result.put("campaignSummaries", reportRepository.getCampaignStatistics(null, null, "ALL", "ALL"));
         result.put("recentPayments", reportRepository.getRecentPayments(5));
         return result;
     }
@@ -67,12 +67,13 @@ public class ReportService {
     }
 
     public Map getFeeStatistics(Integer month, Integer year, String category, String status) {
-        List campaigns = reportRepository.getCampaignStatistics(month, year, category);
+        List campaigns = reportRepository.getCampaignStatistics(month, year, category, status);
         List details = reportRepository.getHouseholdFeeDetails(month, year, category, status);
 
         BigDecimal totalDue = BigDecimal.ZERO;
         BigDecimal totalPaid = BigDecimal.ZERO;
         BigDecimal totalRemaining = BigDecimal.ZERO;
+        BigDecimal mandatoryRemaining = BigDecimal.ZERO;
         long paidCount = 0;
         long partialCount = 0;
         long unpaidCount = 0;
@@ -82,6 +83,10 @@ public class ReportService {
             totalDue = totalDue.add(reportRepository.toBigDecimal(row.get("amountDue")));
             totalPaid = totalPaid.add(reportRepository.toBigDecimal(row.get("amountPaid")));
             totalRemaining = totalRemaining.add(reportRepository.toBigDecimal(row.get("amountRemaining")));
+
+            if ("MANDATORY".equals(row.get("category"))) {
+                mandatoryRemaining = mandatoryRemaining.add(reportRepository.toBigDecimal(row.get("amountRemaining")));
+            }
 
             String rowStatus = String.valueOf(row.get("status"));
             if ("PAID".equals(rowStatus)) paidCount++;
@@ -107,6 +112,8 @@ public class ReportService {
         summary.put("totalDue", totalDue);
         summary.put("totalPaid", totalPaid);
         summary.put("totalRemaining", totalRemaining);
+        summary.put("mandatoryRemaining", mandatoryRemaining);
+        summary.put("voluntaryRemaining", totalRemaining.subtract(mandatoryRemaining));
         summary.put("completionRate", completionRate);
         summary.put("paidCount", paidCount);
         summary.put("partialCount", partialCount);
