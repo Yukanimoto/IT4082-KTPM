@@ -1,3 +1,4 @@
+SET NAMES utf8mb4;
 USE bluemoon_db;
 
 -- tai khoan mau (admin / Admin@123)

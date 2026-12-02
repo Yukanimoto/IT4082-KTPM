@@ -225,7 +225,7 @@ public class ReportRepository {
         return jdbcTemplate.queryForList(sql.toString(), params.toArray());
     }
 
-    public List getCampaignStatistics(Integer month, Integer year, String category) {
+    public List getCampaignStatistics(Integer month, Integer year, String category, String status) {
         StringBuilder sql = new StringBuilder("""
             SELECT
                 fc.id AS campaignId,
@@ -263,6 +263,10 @@ public class ReportRepository {
             params.add(category.trim().toUpperCase());
         }
 
+        if (status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status)) {
+            sql.append(" AND fr.status = ? ");
+            params.add(status.trim().toUpperCase());
+        }
         sql.append("""
             GROUP BY fc.id, fc.campaign_name, ft.fee_name, ft.category,
                      fc.billing_month, fc.billing_year, fc.due_date, fc.status
