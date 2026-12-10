@@ -447,3 +447,36 @@ body {
   border-radius: inherit;
   background: #2563eb;
 }
+
+.main-area { min-width: 0; }
+.detail-dialog { width: min(1100px, 94vw); max-height: 90vh; margin: auto; border: 0; border-radius: 12px; padding: 24px; box-shadow: 0 20px 70px #0f172a55; }
+.detail-dialog::backdrop { background: #0f172a88; }
+.dialog-heading { display: flex; gap: 16px; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin-bottom: 24px; }
+.detail-grid dt { color: #64748b; font-size: 13px; margin-bottom: 4px; }
+.detail-grid dd { overflow-wrap: anywhere; }
+.payment-form { padding: 20px; margin-bottom: 24px; background: #f1f5f9; border-radius: 8px; }
+.payment-form fieldset { border: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-top: 16px; }
+.payment-form label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.payment-form input, .payment-form select, .payment-form textarea { padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; background: white; }
+.helper-text { color: #475569; line-height: 1.6; margin: 12px 0 20px; font-size: 14px; }
+.data-table small { display: block; color: #64748b; margin-top: 4px; }
+.stat-link { color: inherit; text-decoration: none; }
+.stat-link:hover { outline: 2px solid #93c5fd; }
+.quick-links { display: flex; gap: 24px; flex-wrap: wrap; margin: 20px 0; }
+.campaign-list { list-style: none; }
+.campaign-list li { display: flex; justify-content: space-between; gap: 20px; padding: 14px 0; border-bottom: 1px solid #e2e8f0; }
+.chart-row { display: grid; grid-template-columns: minmax(140px, 1fr) 2fr minmax(100px, 1fr); gap: 16px; align-items: center; margin: 16px 0; font-size: 14px; }
+.chart-track { height: 18px; display: flex; background: #e2e8f0; border-radius: 4px; overflow: hidden; }
+.chart-paid { background: #2563eb; }
+.chart-voluntary { background: #16a34a; }
+.btn { text-decoration: none; display: inline-block; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #38bdf8; outline-offset: 2px; }
+@media (max-width: 800px) {
+  .app-layout { flex-direction: column; }
+  .sidebar { width: 100%; }
+  .sidebar-nav { flex-direction: row; flex-wrap: wrap; }
+  .content { padding: 16px; }
+  .page-header { align-items: flex-start; gap: 16px; flex-direction: column; }
+  .chart-row { grid-template-columns: 1fr; gap: 6px; }
+}

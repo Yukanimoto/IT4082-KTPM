@@ -1,52 +1,56 @@
 package vn.bluemoon.controller;
 
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import vn.bluemoon.common.ApiResponse;
+import vn.bluemoon.service.FeeService;
 import vn.bluemoon.service.ReportService;
-
-import java.util.LinkedHashMap;
+import vn.bluemoon.service.PaymentService;
+import java.security.Principal;
 import java.util.Map;
 
-@SuppressWarnings({"rawtypes", "unchecked"})
 @RestController
 @RequestMapping("/api")
 public class ReportController {
-
-    private final ReportService reportService;
-
-    public ReportController(ReportService reportService) {
-        this.reportService = reportService;
+    private final FeeService fees;
+    private final PaymentService payments;
+    private final ReportService reports;
+    public ReportController(FeeService fees, PaymentService payments, ReportService reports) {
+        this.fees=fees; this.payments=payments; this.reports=reports;
     }
-
     @GetMapping("/dashboard/summary")
-    public ResponseEntity getDashboardSummary() {
-        return ok("Lấy dữ liệu Dashboard thành công.", reportService.getDashboardSummary());
+    public ApiResponse<?> dashboard() { return ApiResponse.ok("Dữ liệu tổng quan.",fees.dashboard()); }
+    @GetMapping("/fees/options")
+    public ApiResponse<?> options() { return ApiResponse.ok("Danh mục bộ lọc.",fees.options()); }
+    @GetMapping("/fee-records")
+    public ApiResponse<?> fees(@RequestParam Map<String,String> params) {
+        return ApiResponse.ok("Tình trạng thu phí.",fees.list(params));
     }
-
-    @GetMapping("/search")
-    public ResponseEntity search(
-            @RequestParam(defaultValue = "ALL") String type,
-            @RequestParam(required = false) String keyword,
-            @RequestParam(defaultValue = "ALL") String status
-    ) {
-        return ok("Tra cứu thông tin thành công.", reportService.searchAll(type, keyword, status));
-    }
-
     @GetMapping("/statistics/fees")
-    public ResponseEntity getFeeStatistics(
-            @RequestParam(required = false) Integer month,
-            @RequestParam(required = false) Integer year,
-            @RequestParam(defaultValue = "ALL") String category,
-            @RequestParam(defaultValue = "ALL") String status
-    ) {
-        return ok("Thống kê khoản thu thành công.", reportService.getFeeStatistics(month, year, category, status));
+    public ApiResponse<?> statistics(@RequestParam Map<String,String> params) {
+        return ApiResponse.ok("Thống kê các khoản thu.",fees.statistics(params));
     }
-
-    private ResponseEntity ok(String message, Object data) {
-        Map body = new LinkedHashMap();
-        body.put("success", true);
-        body.put("message", message);
-        body.put("data", data);
-        return ResponseEntity.ok(body);
+    @GetMapping("/fee-records/{id}")
+    public ApiResponse<?> fee(@PathVariable long id) { return ApiResponse.ok("Chi tiết khoản phải thu.",fees.detail(id)); }
+    @PostMapping("/payments")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<?> payment(@RequestBody PaymentService.PaymentRequest body, Principal principal) {
+        return ApiResponse.ok("Ghi nhận thanh toán thành công.",payments.record(body,principal.getName()));
+    }
+    @GetMapping("/payments")
+    public ApiResponse<?> history(@RequestParam Map<String,String> params) {
+        return ApiResponse.ok("Lịch sử thu phí.",payments.history(params));
+    }
+    @GetMapping("/payments/{id}")
+    public ApiResponse<?> paymentDetail(@PathVariable long id) { return ApiResponse.ok("Chi tiết giao dịch.",payments.detail(id)); }
+    @GetMapping("/search")
+    public ApiResponse<?> search(@RequestParam(defaultValue="ALL") String type,
+                                @RequestParam(defaultValue="") String keyword,
+                                @RequestParam(defaultValue="ALL") String status) {
+        return ApiResponse.ok("Kết quả tra cứu.",reports.searchAll(type,keyword,status));
+    }
+    @GetMapping("/search/{type}/{id}")
+    public ApiResponse<?> searchDetail(@PathVariable String type,@PathVariable long id) {
+        return ApiResponse.ok("Thông tin chi tiết.",reports.detail(type,id));
     }
 }

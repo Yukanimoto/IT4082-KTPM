@@ -2,12 +2,14 @@ package vn.bluemoon.service;
 
 import org.springframework.stereotype.Service;
 import vn.bluemoon.repository.ReportRepository;
+import vn.bluemoon.repository.FeeRepository;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import vn.bluemoon.exception.BusinessException;
+import vn.bluemoon.exception.ResourceNotFoundException;
 
 @SuppressWarnings({"rawtypes", "unchecked"})
 @Service
@@ -19,36 +21,18 @@ public class ReportService {
         this.reportRepository = reportRepository;
     }
 
-    public Map getDashboardSummary() {
-        Map apartmentStats = reportRepository.getApartmentStats();
-        Map residentStats = reportRepository.getResidentStats();
-        Map feeStats = reportRepository.getOverallFeeStats();
-
-        long totalApts = ((Number) apartmentStats.get("totalApartments")).longValue();
-        long occupiedApts = ((Number) apartmentStats.get("occupiedApartments")).longValue();
-        double occupancyRate = totalApts > 0
-                ? BigDecimal.valueOf(occupiedApts * 100.0 / totalApts).setScale(1, RoundingMode.HALF_UP).doubleValue()
-                : 0.0;
-
-        BigDecimal totalDue = reportRepository.toBigDecimal(feeStats.get("totalAmountDue"));
-        BigDecimal totalPaid = reportRepository.toBigDecimal(feeStats.get("totalAmountPaid"));
-        double collectionRate = totalDue.compareTo(BigDecimal.ZERO) > 0
-                ? totalPaid.multiply(BigDecimal.valueOf(100)).divide(totalDue, 1, RoundingMode.HALF_UP).doubleValue()
-                : 0.0;
-
-        Map result = new LinkedHashMap();
-        result.put("apartments", apartmentStats);
-        result.put("occupancyRate", occupancyRate);
-        result.put("residents", residentStats);
-        result.put("fees", feeStats);
-        result.put("collectionRate", collectionRate);
-        result.put("campaignSummaries", reportRepository.getCampaignStatistics(null, null, "ALL", "ALL"));
-        result.put("recentPayments", reportRepository.getRecentPayments(5));
-        return result;
-    }
-
     public Map searchAll(String type, String keyword, String status) {
-        String searchType = (type == null || type.isBlank()) ? "ALL" : type.trim().toUpperCase();
+        String searchType = FeeFilter.option(type, "ALL", Set.of("ALL", "APARTMENT", "HOUSEHOLD", "RESIDENT", "FEE"));
+        keyword = keyword == null ? "" : keyword.trim();
+        if (keyword.length() > 100) throw new BusinessException("Từ khóa tối đa 100 ký tự.");
+        Set<String> allowed = switch (searchType) {
+            case "APARTMENT" -> Set.of("ALL", "OCCUPIED", "VACANT", "MAINTENANCE");
+            case "HOUSEHOLD" -> Set.of("ALL", "ACTIVE", "MOVED_OUT");
+            case "RESIDENT" -> Set.of("ALL", "THUONG_TRU", "TAM_TRU", "TAM_VANG");
+            case "FEE" -> Set.of("ALL", "UNPAID", "PARTIAL", "PAID");
+            default -> Set.of("ALL");
+        };
+        status = FeeFilter.option(status, "ALL", allowed);
         Map result = new LinkedHashMap();
 
         if ("ALL".equals(searchType) || "APARTMENT".equals(searchType)) {
@@ -63,66 +47,19 @@ public class ReportService {
         if ("ALL".equals(searchType) || "FEE".equals(searchType)) {
             result.put("feeRecords", reportRepository.searchFeeRecords(keyword, status));
         }
+        result.replaceAll((key,value) -> FeeRepository.normalize((List)value));
         return result;
     }
 
-    public Map getFeeStatistics(Integer month, Integer year, String category, String status) {
-        List campaigns = reportRepository.getCampaignStatistics(month, year, category, status);
-        List details = reportRepository.getHouseholdFeeDetails(month, year, category, status);
-
-        BigDecimal totalDue = BigDecimal.ZERO;
-        BigDecimal totalPaid = BigDecimal.ZERO;
-        BigDecimal totalRemaining = BigDecimal.ZERO;
-        BigDecimal mandatoryRemaining = BigDecimal.ZERO;
-        long paidCount = 0;
-        long partialCount = 0;
-        long unpaidCount = 0;
-
-        for (Object item : details) {
-            Map row = (Map) item;
-            totalDue = totalDue.add(reportRepository.toBigDecimal(row.get("amountDue")));
-            totalPaid = totalPaid.add(reportRepository.toBigDecimal(row.get("amountPaid")));
-            totalRemaining = totalRemaining.add(reportRepository.toBigDecimal(row.get("amountRemaining")));
-
-            if ("MANDATORY".equals(row.get("category"))) {
-                mandatoryRemaining = mandatoryRemaining.add(reportRepository.toBigDecimal(row.get("amountRemaining")));
-            }
-
-            String rowStatus = String.valueOf(row.get("status"));
-            if ("PAID".equals(rowStatus)) paidCount++;
-            else if ("PARTIAL".equals(rowStatus)) partialCount++;
-            else if ("UNPAID".equals(rowStatus)) unpaidCount++;
+    public Object detail(String type, long id) {
+        if (id <= 0) throw new BusinessException("Mã bản ghi không hợp lệ.");
+        String validated = FeeFilter.option(type, "", Set.of("APARTMENT", "HOUSEHOLD", "RESIDENT", "FEE"));
+        Map data = searchAll(validated, "", "ALL");
+        List rows = (List) data.values().iterator().next();
+        for (Object item : rows) {
+            if (((Number)((Map)item).get("id")).longValue() == id) return item;
         }
-
-        double completionRate = totalDue.compareTo(BigDecimal.ZERO) > 0
-                ? totalPaid.multiply(BigDecimal.valueOf(100)).divide(totalDue, 1, RoundingMode.HALF_UP).doubleValue()
-                : 0.0;
-
-        for (Object item : campaigns) {
-            Map c = (Map) item;
-            BigDecimal cDue = reportRepository.toBigDecimal(c.get("totalDue"));
-            BigDecimal cPaid = reportRepository.toBigDecimal(c.get("totalPaid"));
-            double rate = cDue.compareTo(BigDecimal.ZERO) > 0
-                    ? cPaid.multiply(BigDecimal.valueOf(100)).divide(cDue, 1, RoundingMode.HALF_UP).doubleValue()
-                    : 0.0;
-            c.put("completionRate", rate);
-        }
-
-        Map summary = new LinkedHashMap();
-        summary.put("totalDue", totalDue);
-        summary.put("totalPaid", totalPaid);
-        summary.put("totalRemaining", totalRemaining);
-        summary.put("mandatoryRemaining", mandatoryRemaining);
-        summary.put("voluntaryRemaining", totalRemaining.subtract(mandatoryRemaining));
-        summary.put("completionRate", completionRate);
-        summary.put("paidCount", paidCount);
-        summary.put("partialCount", partialCount);
-        summary.put("unpaidCount", unpaidCount);
-
-        Map result = new LinkedHashMap();
-        result.put("summary", summary);
-        result.put("campaigns", campaigns);
-        result.put("details", details);
-        return result;
+        throw new ResourceNotFoundException("Bản ghi không còn tồn tại.");
     }
+
 }

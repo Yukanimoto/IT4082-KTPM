@@ -5,6 +5,8 @@ export default function Sidebar() {
     <aside className="sidebar">
       <div className="sidebar-brand">BlueMoon Admin</div>
       <nav className="sidebar-nav">
+        <NavLink to="/fees" className="nav-item">Quản lý thu phí</NavLink>
+        <NavLink to="/payments" className="nav-item">Lịch sử thu phí</NavLink>
         <NavLink to="/dashboard" className="nav-item">
           Tổng quan (Dashboard)
         </NavLink>
