@@ -1,0 +1,13 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import authService from '../../services/authService';
+
+const initial = { fullName: '', username: '', email: '', phone: '', password: '', confirmPassword: '', buildingName: '', buildingCode: '', buildingAddress: '', buildingPhone: '', buildingEmail: '' };
+
+export default function Register() {
+  const [form, setForm] = useState(initial); const [error, setError] = useState(''); const [done, setDone] = useState(false); const navigate = useNavigate();
+  const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const submit = async (e) => { e.preventDefault(); setError(''); try { await authService.register(form); setDone(true); } catch (err) { setError(err.response?.data?.message || 'Đăng ký không thành công.'); } };
+  if (done) return <div className="auth-wrapper"><div className="auth-card"><h1 className="auth-title">Đăng ký thành công</h1><p className="auth-subtitle">Tài khoản và chung cư đang chờ Admin tổng duyệt.</p><button className="btn btn-primary btn-full" onClick={() => navigate('/login')}>Về trang đăng nhập</button></div></div>;
+  return <div className="auth-wrapper"><div className="auth-card register-card"><h1 className="auth-title">Đăng ký tài khoản quản lý</h1><p className="auth-subtitle">Thông tin sẽ được Admin tổng kiểm tra trước khi kích hoạt.</p>{error && <div className="alert alert-error">{error}</div>}<form onSubmit={submit}><h3>Thông tin tài khoản</h3><div className="form-grid">{[['fullName','Họ và tên *'],['username','Tên đăng nhập *'],['email','Email *'],['phone','Số điện thoại']].map(([name,label]) => <div className="form-group" key={name}><label>{label}</label><input name={name} value={form[name]} onChange={change} required={name !== 'phone'} /></div>)}<div className="form-group"><label>Mật khẩu *</label><input type="password" name="password" value={form.password} onChange={change} required /></div><div className="form-group"><label>Xác nhận mật khẩu *</label><input type="password" name="confirmPassword" value={form.confirmPassword} onChange={change} required /></div></div><h3>Thông tin chung cư</h3><div className="form-grid">{[['buildingName','Tên chung cư *'],['buildingCode','Mã chung cư'],['buildingAddress','Địa chỉ *'],['buildingPhone','Số điện thoại liên hệ'],['buildingEmail','Email liên hệ']].map(([name,label]) => <div className="form-group" key={name}><label>{label}</label><input name={name} value={form[name]} onChange={change} required={['buildingName','buildingAddress'].includes(name)} /></div>)}</div><button className="btn btn-primary btn-full" type="submit">Gửi đăng ký</button></form><p className="auth-link"><Link to="/login">Đã có tài khoản? Đăng nhập</Link></p></div></div>;
+}

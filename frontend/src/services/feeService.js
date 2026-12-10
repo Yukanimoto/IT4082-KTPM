@@ -1,0 +1,18 @@
+import api from './api';
+
+const feeService = {
+  types: () => api.get('/fees/types'),
+  createType: (data) => api.post('/fees/types', data),
+  updateType: (id, data) => api.put(`/fees/types/${id}`, data),
+  deleteType: (id) => api.delete(`/fees/types/${id}`),
+  campaigns: () => api.get('/fees/campaigns'),
+  createCampaign: (data) => api.post('/fees/campaigns', data),
+  updateCampaign: (id, data) => api.put(`/fees/campaigns/${id}`, data),
+  closeCampaign: (id) => api.post(`/fees/campaigns/${id}/close`),
+  receivables: (params) => api.get('/fees/receivables', { params }),
+  pay: (id, data) => api.post(`/fees/records/${id}/payments`, data),
+  paymentHistory: (params) => api.get('/fees/payments', { params }),
+  recordPayments: (id, params) => api.get(`/fees/records/${id}/payments`, { params }),
+};
+
+export default feeService;

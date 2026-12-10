@@ -1,0 +1,18 @@
+import { useEffect, useState } from 'react';
+import feeService from '../../services/feeService';
+
+const empty = { feeCode: '', feeName: '', category: 'MANDATORY', billingPeriod: 'MONTH' };
+
+export default function FeeTypes() {
+  const [items, setItems] = useState([]); const [form, setForm] = useState(empty); const [editing, setEditing] = useState(null); const [message, setMessage] = useState(null);
+  const load = async () => { try { setItems((await feeService.types()).data.data || []); } catch (e) { setMessage({ error: e.response?.data?.message || 'Không thể tải loại phí.' }); } };
+  useEffect(() => { load(); }, []);
+  const submit = async (e) => { e.preventDefault(); setMessage(null); try { const payload = { ...form, unitPrice: 0, unit: 'ho' }; if (editing) await feeService.updateType(editing, payload); else await feeService.createType(payload); setForm(empty); setEditing(null); setMessage({ ok: 'Đã lưu loại phí.' }); load(); } catch (err) { setMessage({ error: err.response?.data?.message || 'Lưu thất bại.' }); } };
+  const edit = (item) => { setEditing(item.id); setForm({ feeCode: item.fee_code, feeName: item.fee_name, category: item.category, billingPeriod: item.billing_period || 'MONTH' }); };
+  const remove = async (id) => { if (!window.confirm('Xóa loại phí này?')) return; try { await feeService.deleteType(id); load(); } catch (e) { setMessage({ error: e.response?.data?.message || 'Không thể xóa.' }); } };
+  return <div className="page-container"><div className="page-header"><div><h2>Quản lý loại phí</h2></div></div>
+    {message && <div className={`alert ${message.error ? 'alert-error' : 'alert-success'}`}>{message.error || message.ok}</div>}
+    <div className="section-card"><div className="section-title">{editing ? 'Sửa loại phí' : 'Thêm loại phí'}</div><form className="filter-bar" onSubmit={submit}><div className="filter-item"><label>Mã phí *</label><input value={form.feeCode} onChange={e => setForm({ ...form, feeCode: e.target.value })} required /></div><div className="filter-item grow"><label>Tên loại phí *</label><input value={form.feeName} onChange={e => setForm({ ...form, feeName: e.target.value })} required /></div><div className="filter-item"><label>Danh mục</label><select value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}><option value="MANDATORY">Bắt buộc</option><option value="VOLUNTARY">Tự nguyện</option></select></div>{form.category === 'MANDATORY' && <div className="filter-item"><label>Chu kỳ đóng</label><select value={form.billingPeriod} onChange={e => setForm({ ...form, billingPeriod: e.target.value })}><option value="MONTH">Theo tháng</option><option value="DAY">Theo ngày</option><option value="WEEK">Theo tuần</option><option value="YEAR">Theo năm</option></select></div>}<button className="btn btn-primary">{editing ? 'Cập nhật' : 'Thêm mới'}</button>{editing && <button type="button" className="btn btn-secondary" onClick={() => { setEditing(null); setForm(empty); }}>Hủy</button>}</form></div>
+    <div className="section-card"><div className="section-title">Danh sách loại phí ({items.length})</div><div className="table-wrapper"><table className="data-table"><thead><tr><th>Mã</th><th>Tên loại phí</th><th>Danh mục</th><th>Thao tác</th></tr></thead><tbody>{items.map(x => <tr key={x.id}><td className="font-bold">{x.fee_code}</td><td>{x.fee_name}</td><td><span className="badge badge-info">{x.category === 'MANDATORY' ? 'Bắt buộc' : 'Tự nguyện'}</span></td><td><button className="btn btn-secondary" onClick={() => edit(x)}>Sửa</button>{' '}<button className="btn btn-danger" onClick={() => remove(x.id)}>Xóa</button></td></tr>)}</tbody></table></div></div>
+  </div>;
+}
