@@ -29,6 +29,15 @@ Bạn phải nhìn thấy `backend`, `frontend`, `database`, `docker-compose.yml
 
 ## 3. Khởi chạy cả website
 
+Trong PowerShell, đặt mật khẩu MySQL cho phiên hiện tại trước khi chạy Compose:
+
+```powershell
+$env:MYSQL_ROOT_PASSWORD = "<your-mysql-root-password>"
+```
+
+Thay `<your-mysql-root-password>` bằng mật khẩu bạn muốn dùng. Không chia sẻ hoặc commit mật khẩu này.
+Nếu volume MySQL đã được khởi tạo trước đó, hãy đặt mật khẩu root hiện tại của volume; đổi biến môi trường không tự đổi mật khẩu bên trong database. Muốn khởi tạo lại bằng mật khẩu mới thì xem cảnh báo xóa dữ liệu ở mục 7.
+
 ```powershell
 docker compose up --build
 ```
@@ -39,7 +48,7 @@ Sau khi các dịch vụ khởi động:
 
 - Frontend: http://localhost:5173
 - Backend API: http://localhost:8080/api
-- MySQL từ Windows: `localhost:3306`, database `bluemoon_db`, user `root`, password `ad12345)))`
+- MySQL từ Windows: `localhost:3306`, database `bluemoon_db`, user `root`, password là giá trị `MYSQL_ROOT_PASSWORD` đã đặt ở trên.
 
 Frontend được cấu hình gọi backend qua `http://localhost:8080/api`. Backend trong Docker kết nối MySQL qua hostname nội bộ `mysql:3306` — không đổi địa chỉ này thành `localhost` trong cấu hình Docker.
 
@@ -158,17 +167,19 @@ Nếu không muốn chạy cả ba container cùng lúc:
 1. Tại thư mục `BlueMoon-Management`, bật MySQL:
 
    ```powershell
+   $env:MYSQL_ROOT_PASSWORD = "<your-mysql-root-password>"
    docker compose up -d mysql
    ```
 
-2. Mở terminal thứ nhất:
+2. Mở terminal thứ nhất, đặt cùng biến môi trường (mỗi cửa sổ PowerShell có môi trường riêng), rồi chạy backend:
 
    ```powershell
+   $env:MYSQL_ROOT_PASSWORD = "<your-mysql-root-password>"
    cd backend
    .\mvnw.cmd spring-boot:run
    ```
 
-   Cần JDK 17 trở lên. `application.yml` của backend hiện dùng `localhost:3306` và mật khẩu `ad12345)))`, khớp với MySQL Compose.
+   Cần JDK 17 trở lên. `application.yml` dùng `localhost:3306`, username `root` và password từ biến môi trường `MYSQL_ROOT_PASSWORD`, khớp với MySQL Compose.
 
 3. Mở terminal thứ hai:
 
