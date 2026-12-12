@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import reportService from '../../services/reportService';
 import useFeeReport from '../../hooks/useFeeReport';
-import { Modal } from '../../components/fees/FeeComponents';
+import { Modal, Pagination } from '../../components/fees/FeeComponents';
 import { money } from '../../components/fees/feeFormat';
 
 const types = { APARTMENT: 'Căn hộ', HOUSEHOLD: 'Hộ gia đình', RESIDENT: 'Cư dân', FEE: 'Khoản thu' };
@@ -40,7 +40,7 @@ export default function SearchPage() {
     catch (err) { if (request === latest.current) setError(err.response?.data?.message || 'Không thể tải chi tiết.'); }
   };
   const keys = { APARTMENT: 'apartments', HOUSEHOLD: 'households', RESIDENT: 'residents', FEE: 'feeRecords' };
-  const count = Object.values(report.data || {}).reduce((n, rows) => n + rows.length, 0);
+  const count = report.data?.pagination.totalElements || 0;
   return <div className="page-container"><div className="page-header"><div><h2>Tra cứu, tìm kiếm thông tin</h2><p>Chọn nhóm, nhập mã căn hộ, mã hộ, tên cư dân, CCCD hoặc tên khoản thu.</p></div></div>
     <form className="filter-bar" onSubmit={report.load}>
       <div className="filter-item"><label htmlFor="search-type">Loại thông tin</label><select id="search-type" name="type" value={report.filters.type} onChange={change}><option value="ALL">Tất cả</option>{Object.entries(types).map(([v, label]) => <option key={v} value={v}>{label}</option>)}</select></div>
@@ -53,11 +53,13 @@ export default function SearchPage() {
     {report.data && <p className="helper-text">Tìm thấy {count} kết quả.{count === 0 ? ' Không có thông tin phù hợp.' : ''}</p>}
     {Object.entries(types).map(([type, label]) => {
       const rows = report.data?.[keys[type]];
-      if (!rows?.length) return null;
-      return <section className="section-card" key={type}><h3 className="section-title">{label} ({rows.length})</h3><div className="table-wrapper"><table className="data-table"><thead><tr>{columns[type].map(([key, title]) => <th key={key}>{title}</th>)}<th>Trạng thái</th><th>Chi tiết</th></tr></thead><tbody>{rows.map(row => <tr key={row.id}>
+      if (!rows) return null;
+      const total = report.data.pagination.categories[keys[type]].totalElements;
+      return <section className="section-card" key={type}><h3 className="section-title">{label} ({total})</h3>{!rows.length && <p>Không có kết quả trong trang này.</p>}<div className="table-wrapper"><table className="data-table"><thead><tr>{columns[type].map(([key, title]) => <th key={key}>{title}</th>)}<th>Trạng thái</th><th>Chi tiết</th></tr></thead><tbody>{rows.map(row => <tr key={row.id}>
         {columns[type].map(([key]) => <td key={key}>{render(key, row[key])}</td>)}<td>{statuses[type][row.status || row.residenceStatus]}</td><td><button className="btn btn-secondary" onClick={() => show(type, row.id)}>Xem</button></td>
       </tr>)}</tbody></table></div></section>;
     })}
+    <Pagination data={report.data?.pagination} onPage={report.pageTo} loading={report.loading} />
     {detail && <Modal title={`Chi tiết ${types[detail.type].toLowerCase()}`} onClose={() => { latest.current++; setDetail(null); }}>
       <dl className="detail-grid">{[...columns[detail.type], ...extraFields[detail.type]].map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{render(key, detail.row[key])}</dd></div>)}<div><dt>Trạng thái</dt><dd>{statuses[detail.type][detail.row.status || detail.row.residenceStatus]}</dd></div></dl>
       {detail.type === 'FEE' && <Link to={`/fees?recordId=${detail.row.id}`}>Theo dõi và ghi nhận thanh toán</Link>}

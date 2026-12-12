@@ -105,7 +105,7 @@ class FeeUseCasesTests {
     }
     @Test void historyIncludesEntireLastDayAndDoesNotMutateData() {
         jdbc.update("INSERT INTO payments(fee_record_id,amount,payment_date,payment_method,created_by) VALUES(1,10,'2026-11-30 23:59:59','CASH',1),(1,10,'2026-12-01 00:00:00','CASH',1)");
-        var rows=payments.history(Map.of("fromDate","2026-11-01","toDate","2026-11-30","paymentMethod","CASH"));
+        var rows=payments.history(Map.of("fromDate","2026-11-01","toDate","2026-11-30","paymentMethod","CASH")).content();
         assertEquals(1,rows.size()); assertEquals(2,count());
         assertEquals(0,paid().signum());
     }
@@ -176,7 +176,7 @@ class FeeUseCasesTests {
     }
     @Test void paymentHistoryCanFilterByFeeType() {
         payments.record(payment(1,"10"),"admin"); payments.record(payment(2,"20"),"admin");
-        var history=payments.history(Map.of("feeTypeId","1"));
+        var history=payments.history(Map.of("feeTypeId","1")).content();
         assertEquals(1,history.size());
         assertEquals(0,FeeService.money(history.get(0).get("amount")).compareTo(BigDecimal.TEN));
     }
@@ -194,5 +194,76 @@ class FeeUseCasesTests {
         Map<?,?> result = fees.statistics(Map.of("fromDate","2026-11-01","toDate","2026-11-30","groupBy","FEE"));
         assertEquals(2,((List<?>)result.get("details")).size());
         assertNotNull(fees.list(Map.of())); // Dashboard and tracking may still load all periods.
+    }
+
+    @Test void paginationKeepsFullTotalsAndDoesNotRepeatRows() {
+        for(int i=3;i<=32;i++) {
+            jdbc.update("INSERT INTO fee_campaigns(id,campaign_name,fee_type_id,billing_month,billing_year,due_date,status) VALUES(?,?,1,11,2026,'2026-11-30','OPEN')",i,"Đợt "+i);
+            jdbc.update("INSERT INTO fee_records VALUES(?,1,?,100,0,'UNPAID')",i,i);
+        }
+        var first=fees.list(Map.of("size","25","page","0"));
+        var next=fees.list(Map.of("size","25","page","1"));
+        assertEquals(25,((List<?>)first.get("details")).size());
+        assertEquals(7,((List<?>)next.get("details")).size());
+        assertEquals(first.get("summary"),next.get("summary"));
+        assertEquals(first.get("groups"),next.get("groups"));
+        var summary=(Map<?,?>)first.get("summary");
+        assertEquals(0,FeeService.money(summary.get("totalDue")).compareTo(new BigDecimal("3100")));
+        assertEquals(32,((Number)summary.get("recordCount")).intValue());
+        var ids=new HashSet<Object>();
+        for(Object row:(List<?>)first.get("details"))assertTrue(ids.add(((Map<?,?>)row).get("id")));
+        for(Object row:(List<?>)next.get("details"))assertTrue(ids.add(((Map<?,?>)row).get("id")));
+        assertTrue(((List<?>)fees.list(Map.of("page","99")).get("details")).isEmpty());
+    }
+
+    @Test void rejectsUnboundedOrInvalidPagination() {
+        for(Map<String,String> p:List.of(Map.of("page","-1"),Map.of("page","1000001"),
+                Map.of("size","0"),Map.of("size","101"),Map.of("size","1.5"))) {
+            assertThrows(BusinessException.class,()->fees.list(p));
+            assertThrows(BusinessException.class,()->payments.history(p));
+        }
+    }
+
+    @Test void paymentPagesAndBillDetailKeepTotalForAllTransactions() {
+        for(int i=0;i<30;i++)payments.record(payment(1,"1"),"admin");
+        PageResult first=payments.history(Map.of("size","25"));
+        PageResult next=payments.history(Map.of("size","25","page","1"));
+        assertEquals(25,first.content().size()); assertEquals(5,next.content().size());
+        assertEquals(30,((Number)first.pagination().get("totalElements")).intValue());
+        assertEquals(first.summary(),next.summary());
+        assertEquals(0,FeeService.money(next.summary().get("totalAmount")).compareTo(new BigDecimal("30")));
+        assertEquals(25,((List<?>)fees.detail(1).get("payments")).size());
+        assertEquals(5,((List<?>)fees.detail(1,Map.of("page","1")).get("payments")).size());
+        var dashboard=fees.dashboard();
+        assertFalse(dashboard.containsKey("details"));
+        assertEquals(5,((List<?>)dashboard.get("recentPayments")).size());
+        assertEquals(30,((Number)((Map<?,?>)((List<?>)dashboard.get("recentPayments")).get(0)).get("id")).intValue());
+    }
+
+    @Test void statisticDrillDownFiltersBeforePaginationAndPreservesGlobalSummary() {
+        for(String groupBy:List.of("FEE","TIME","STATUS")) {
+            var all=fees.list(Map.of("groupBy",groupBy));
+            for(Object entry:(List<?>)all.get("groups")) {
+                var group=(Map<?,?>)entry;
+                var selected=fees.list(Map.of("groupBy",groupBy,"groupKey",group.get("key").toString(),"size","1"));
+                assertEquals(all.get("summary"),selected.get("summary"));
+                assertEquals(((Number)group.get("recordCount")).longValue(),
+                    ((Number)((Map<?,?>)selected.get("pagination")).get("totalElements")).longValue());
+                assertEquals(1,((List<?>)selected.get("details")).size());
+            }
+        }
+        var time=fees.list(Map.of("groupBy","TIME","groupKey","2026-11"));
+        assertEquals(2,((List<?>)time.get("details")).size());
+    }
+
+    @Test void searchDetailFindsRecordBeyondTheFirstPage() {
+        for(int i=1;i<=30;i++) jdbc.update("INSERT INTO residents VALUES(?,1,?,'1990-01-01','MALE',NULL,'Con','THUONG_TRU',NULL)",i,"Cư dân "+i);
+        var first=reports.searchAll("RESIDENT","","ALL",new PageRequest(0,25));
+        var next=reports.searchAll("RESIDENT","","ALL",new PageRequest(1,25));
+        assertEquals(25,((List<?>)first.get("residents")).size());
+        assertEquals(5,((List<?>)next.get("residents")).size());
+        assertEquals(30,((Number)((Map<?,?>)first.get("pagination")).get("totalElements")).intValue());
+        assertEquals(30,((Number)((Map<?,?>)reports.detail("RESIDENT",30)).get("id")).intValue());
+        assertThrows(ResourceNotFoundException.class,()->reports.detail("RESIDENT",31));
     }
 }

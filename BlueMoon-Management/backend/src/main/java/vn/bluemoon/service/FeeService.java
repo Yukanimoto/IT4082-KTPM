@@ -12,7 +12,7 @@ import java.time.ZoneId;
 import java.util.*;
 
 @Service
-@Transactional(readOnly = true)
+@Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
 public class FeeService {
     private final FeeRepository fees;
     private final ReportRepository reports;
@@ -32,12 +32,17 @@ public class FeeService {
     }
     public Map<String,Object> list(Map<String,String> params) {
         FeeFilter f=FeeFilter.from(params);
-        List<Map<String,Object>> details=fees.fees(f,today());
+        LocalDate today=today();
+        PageRequest request=PageRequest.from(params);
+        Map<String,Object> summary=completeSummary(fees.summary(f,today));
+        PageResult page=fees.fees(f,today,request,params.get("groupKey"),((Number)summary.get("recordCount")).longValue());
+        List<Map<String,Object>> details=page.content();
         details.forEach(this::decorate);
         Map<String,Object> result=new LinkedHashMap<>();
-        result.put("summary", summarize(details));
+        result.put("summary",summary);
         result.put("details",details);
-        result.put("groups",group(details,f.groupBy()));
+        result.put("groups",sqlGroups(f,today));
+        result.put("pagination",page.pagination());
         result.put("dateBasis","BILLING_PERIOD");
         return result;
     }
@@ -49,12 +54,21 @@ public class FeeService {
         return list(params);
     }
     public Map<String,Object> detail(long id) {
+        return detail(id,Map.of());
+    }
+    public Map<String,Object> detail(long id, Map<String,String> params) {
         Map<String,Object> result=decorate(fees.fee(id));
-        result.put("payments",fees.payments(null,null,id,null,null,null,"ALL"));
+        PageResult history=fees.payments(null,null,id,null,null,null,"ALL",null,PageRequest.from(params));
+        result.put("payments",history.content());
+        result.put("paymentPagination",history.pagination());
         return result;
     }
     public Map<String,Object> dashboard() {
-        Map<String,Object> result=new LinkedHashMap<>(list(Map.of()));
+        FeeFilter filter=FeeFilter.from(Map.of());
+        LocalDate today=today();
+        Map<String,Object> result=new LinkedHashMap<>();
+        result.put("summary",completeSummary(fees.summary(filter,today)));
+        result.put("groups",sqlGroups(filter,today));
         result.put("apartments",reports.getApartmentStats());
         result.put("residents",reports.getResidentStats());
         result.put("recentPayments",FeeRepository.normalize(reports.getRecentPayments(5)));
@@ -63,46 +77,16 @@ public class FeeService {
     }
     public Map<String,Object> options() { return fees.options(); }
 
-    public Map<String,Object> summarize(List<Map<String,Object>> details) {
-        BigDecimal due=BigDecimal.ZERO, paid=BigDecimal.ZERO, voluntary=BigDecimal.ZERO, target=BigDecimal.ZERO;
-        long unpaid=0,partial=0,complete=0,overdue=0;
-        for(Map<String,Object> row:details) {
-            if("MANDATORY".equals(row.get("category"))) {
-                due=due.add(money(row.get("amountDue"))); paid=paid.add(money(row.get("amountPaid")));
-                if(Boolean.TRUE.equals(row.get("overdue"))) overdue++;
-                switch(String.valueOf(row.get("status"))) {
-                    case "PAID" -> complete++;
-                    case "PARTIAL" -> partial++;
-                    default -> unpaid++;
-                }
-            } else {
-                voluntary=voluntary.add(money(row.get("amountPaid")));
-                target=target.add(money(row.get("amountDue")));
-            }
-        }
-        Map<String,Object> s=new LinkedHashMap<>();
-        s.put("totalDue",due); s.put("totalPaid",paid); s.put("mandatoryRemaining",due.subtract(paid));
-        s.put("completionRate",rate(paid,due)); s.put("voluntaryPaid",voluntary); s.put("voluntaryTarget",target);
-        s.put("paidCount",complete); s.put("partialCount",partial); s.put("unpaidCount",unpaid); s.put("overdueCount",overdue);
-        s.put("recordCount",details.size());
-        return s;
+    private Map<String,Object> completeSummary(Map<String,Object> row) {
+        BigDecimal due=money(row.get("totalDue")), paid=money(row.get("totalPaid"));
+        row.put("mandatoryRemaining",due.subtract(paid));
+        row.put("completionRate",rate(paid,due));
+        return row;
     }
-    private List<Map<String,Object>> group(List<Map<String,Object>> details, String groupBy) {
-        Map<String,List<Map<String,Object>>> buckets=new LinkedHashMap<>();
-        Map<String,String> labels=new LinkedHashMap<>();
-        for(Map<String,Object> row:details) {
-            String key=switch(groupBy) {
-                case "TIME" -> String.format("%s-%02d",row.get("billingYear"),((Number)row.get("billingMonth")).intValue());
-                case "STATUS" -> row.get("category")+" / "+row.get("displayStatus");
-                default -> String.valueOf(row.get("feeTypeId"));
-            };
-            labels.put(key, groupBy.equals("FEE") ? String.valueOf(row.get("feeName")) : key);
-            buckets.computeIfAbsent(key,k->new ArrayList<>()).add(row);
-        }
-        List<Map<String,Object>> result=new ArrayList<>();
-        buckets.forEach((key,rows)-> {
-            Map<String,Object> g=summarize(rows); g.put("key",key); g.put("label",labels.get(key)); result.add(g);
-        });
-        return result;
+    private List<Map<String,Object>> sqlGroups(FeeFilter f,LocalDate today) {
+        var groups=fees.groups(f,today);
+        groups.forEach(this::completeSummary);
+        return groups;
     }
+
 }

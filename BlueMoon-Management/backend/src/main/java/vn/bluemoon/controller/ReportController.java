@@ -31,7 +31,7 @@ public class ReportController {
         return ApiResponse.ok("Thống kê các khoản thu.",fees.statistics(params));
     }
     @GetMapping("/fee-records/{id}")
-    public ApiResponse<?> fee(@PathVariable long id) { return ApiResponse.ok("Chi tiết khoản phải thu.",fees.detail(id)); }
+    public ApiResponse<?> fee(@PathVariable long id,@RequestParam Map<String,String> params) { return ApiResponse.ok("Chi tiết khoản phải thu.",fees.detail(id,params)); }
     @PostMapping("/payments")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<?> payment(@RequestBody PaymentService.PaymentRequest body, Principal principal) {
@@ -46,8 +46,9 @@ public class ReportController {
     @GetMapping("/search")
     public ApiResponse<?> search(@RequestParam(defaultValue="ALL") String type,
                                 @RequestParam(defaultValue="") String keyword,
-                                @RequestParam(defaultValue="ALL") String status) {
-        return ApiResponse.ok("Kết quả tra cứu.",reports.searchAll(type,keyword,status));
+                                @RequestParam(defaultValue="ALL") String status,
+                                @RequestParam Map<String,String> params) {
+        return ApiResponse.ok("Kết quả tra cứu.",reports.searchAll(type,keyword,status,vn.bluemoon.service.PageRequest.from(params)));
     }
     @GetMapping("/search/{type}/{id}")
     public ApiResponse<?> searchDetail(@PathVariable String type,@PathVariable long id) {

@@ -57,15 +57,15 @@ public class PaymentService {
         if(s==null) return null;
         String t=s.trim(); if(t.length()>max) throw new BusinessException("Nội dung vượt quá " + max + " ký tự."); return t;
     }
-    @Transactional(readOnly=true)
-    public List<Map<String,Object>> history(Map<String,String> p) {
+    @Transactional(readOnly=true,isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    public PageResult history(Map<String,String> p) {
         LocalDate from=FeeFilter.date(p.get("fromDate")),to=FeeFilter.date(p.get("toDate"));
         FeeFilter.checkRange(from,to);
         if(to!=null && to.getYear()>9998) throw new BusinessException("Năm kết thúc không hợp lệ.");
         return fees.payments(FeeFilter.id(p.get("householdId")), FeeFilter.id(p.get("campaignId")),
                 FeeFilter.id(p.get("feeRecordId")),FeeFilter.id(p.get("paymentId")),from,to,
                 FeeFilter.option(p.get("paymentMethod"),"ALL",Set.of("ALL","CASH","BANK_TRANSFER")),
-                FeeFilter.id(p.get("feeTypeId")));
+                FeeFilter.id(p.get("feeTypeId")),PageRequest.from(p));
     }
     public Map<String,Object> detail(long id) { return fees.payment(id); }
 }

@@ -2,6 +2,20 @@ import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import useFeeOptions from '../../hooks/useFeeOptions';
 import { money, statusLabels, groupLabel, statisticsDefaults } from './feeFormat';
+export function Pagination({ data, onPage, loading = false }) {
+  if (!data) return null;
+  const { page, size, totalElements, totalPages } = data;
+  return <nav className="pagination" aria-label="Phân trang kết quả">
+    <span>{totalElements} kết quả · Trang {totalPages ? page + 1 : 0}/{totalPages}</span>
+    <button type="button" className="btn btn-secondary" disabled={loading || page === 0} onClick={() => onPage(0)}>Đầu</button>
+    <button type="button" className="btn btn-secondary" disabled={loading || page === 0} onClick={() => onPage(page - 1)}>Trước</button>
+    <button type="button" className="btn btn-secondary" disabled={loading || page + 1 >= totalPages} onClick={() => onPage(page + 1)}>Tiếp</button>
+    <button type="button" className="btn btn-secondary" disabled={loading || page + 1 >= totalPages} onClick={() => onPage(totalPages - 1)}>Cuối</button>
+    <label>Số dòng mỗi trang <select aria-label="Số dòng mỗi trang" value={size} disabled={loading} onChange={event => onPage(0, Number(event.target.value))}>
+      {[25, 50, 100].map(value => <option key={value} value={value}>{value}</option>)}
+    </select></label>
+  </nav>;
+}
 export function Status({ row }) {
   const status = row.displayStatus || row.status;
   return <span className={`badge ${status === 'PAID' ? 'badge-success' : status === 'PARTIAL' ? 'badge-warning' : 'badge-danger'}`}>

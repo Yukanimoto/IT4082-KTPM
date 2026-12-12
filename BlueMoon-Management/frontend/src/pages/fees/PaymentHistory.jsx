@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import reportService from '../../services/reportService';
 import useFeeReport from '../../hooks/useFeeReport';
 import useFeeOptions from '../../hooks/useFeeOptions';
-import { Modal, PaymentInfo, PaymentTable } from '../../components/fees/FeeComponents';
+import { Modal, Pagination, PaymentInfo, PaymentTable } from '../../components/fees/FeeComponents';
 import { money } from '../../components/fees/feeFormat';
 
 export default function PaymentHistory() {
@@ -29,7 +29,7 @@ export default function PaymentHistory() {
     </form>
     {(report.error || error || optionError) && <p role="alert" className="alert alert-error">{report.error || error || optionError}</p>}
     {report.loading && <p role="status">Đang tải lịch sử...</p>}
-    {report.data && <section className="section-card"><p className="helper-text">{report.data.length} giao dịch · Tổng tiền: {money(report.data.reduce((sum, p) => sum + Number(p.amount), 0))}</p><PaymentTable rows={report.data} onDetail={show} /></section>}
+    {report.data && <section className="section-card"><p className="helper-text">{report.data.pagination.totalElements} giao dịch · Tổng tiền toàn bộ kết quả: {money(report.data.summary.totalAmount)}</p><PaymentTable rows={report.data.content} onDetail={show} /><Pagination data={report.data.pagination} onPage={report.pageTo} loading={report.loading} /></section>}
     {detail && <Modal title={`Chi tiết giao dịch GD${detail.id}`} onClose={() => { latest.current++; setDetail(null); }}><PaymentInfo data={detail} /></Modal>}
   </div>;
 }

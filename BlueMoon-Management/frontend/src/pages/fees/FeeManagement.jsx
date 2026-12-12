@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import reportService from '../../services/reportService';
 import useFeeReport from '../../hooks/useFeeReport';
-import { FeeFilters, FeeTable, Modal, PaymentInfo, PaymentTable, Status, Summary } from '../../components/fees/FeeComponents';
+import { FeeFilters, FeeTable, Modal, Pagination, PaymentInfo, PaymentTable, Status, Summary } from '../../components/fees/FeeComponents';
 import { localToday, money } from '../../components/fees/feeFormat';
 
 function PaymentForm({ record, onSaved }) {
@@ -44,10 +44,10 @@ export default function FeeManagement() {
   const [receipt, setReceipt] = useState(null);
   const [detailError, setDetailError] = useState('');
   const latestDetail = useRef(0);
-  const showDetail = async id => {
+  const showDetail = async (id, page = 0, size = 25) => {
     const request = ++latestDetail.current;
     setDetailError('');
-    try { const res = await reportService.feeDetail(id); if (request === latestDetail.current) setDetail(res.data.data); }
+    try { const res = await reportService.feeDetail(id, { page, size }); if (request === latestDetail.current) setDetail(res.data.data); }
     catch (err) { if (request === latestDetail.current) setDetailError(err.response?.data?.message || 'Không thể tải chi tiết.'); }
   };
   const saved = receipt => { setReceipt(receipt); setDetail(null); latestDetail.current++; report.refresh(); };
@@ -64,7 +64,7 @@ export default function FeeManagement() {
     <FeeFilters {...report} onSubmit={report.load} />
     {(report.error || detailError) && <p role="alert" className="alert alert-error">{report.error || detailError}</p>}
     {report.loading && <p role="status" className="empty-state">Đang tải tình trạng thu phí...</p>}
-    {report.data && <><Summary data={report.data.summary} /><section className="section-card"><FeeTable rows={report.data.details} onDetail={showDetail} /></section></>}
+    {report.data && <><Summary data={report.data.summary} /><section className="section-card"><FeeTable rows={report.data.details} onDetail={showDetail} /><Pagination data={report.data.pagination} onPage={report.pageTo} loading={report.loading} /></section></>}
     {detail && <Modal title={`Khoản phải thu #${detail.id}`} onClose={() => { latestDetail.current++; setDetail(null); }}>
       <dl className="detail-grid"><div><dt>Hộ gia đình</dt><dd>{detail.householdCode} - {detail.ownerName} ({detail.apartmentCode})</dd></div>
         <div><dt>Khoản thu</dt><dd>{detail.campaignName}</dd></div><div><dt>Phải đóng / Mục tiêu tự nguyện</dt><dd>{money(detail.amountDue)}</dd></div>
@@ -72,6 +72,7 @@ export default function FeeManagement() {
         <div><dt>Tình trạng</dt><dd><Status row={detail} /></dd></div></dl>
       <PaymentForm key={detail.id} record={detail} onSaved={saved} />
       <h4>Các lần thanh toán của khoản thu</h4><PaymentTable rows={detail.payments} />
+      <Pagination data={detail.paymentPagination} onPage={(page, size = detail.paymentPagination.size) => showDetail(detail.id, page, size)} />
     </Modal>}
     {receipt && <Modal title="Ghi nhận thanh toán thành công" onClose={() => setReceipt(null)}><PaymentInfo data={receipt} /><Link to={`/payments?paymentId=${receipt.id}`}>Xem trong lịch sử giao dịch</Link></Modal>}
   </div>;

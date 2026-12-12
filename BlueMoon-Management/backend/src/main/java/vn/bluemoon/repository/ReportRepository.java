@@ -2,6 +2,8 @@ package vn.bluemoon.repository;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import vn.bluemoon.service.PageRequest;
+import vn.bluemoon.service.PageResult;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -59,18 +61,18 @@ public class ReportRepository {
                 p.payment_method AS paymentMethod,
                 p.payer_name AS payerName,
                 p.payment_date AS paymentDate
-            FROM payments p
+            FROM (SELECT id,fee_record_id,amount,payment_method,payer_name,payment_date
+                  FROM payments ORDER BY payment_date DESC,id DESC LIMIT ?) p
             JOIN fee_records fr ON p.fee_record_id = fr.id
             JOIN households h ON fr.household_id = h.id
             JOIN apartments a ON h.apartment_id = a.id
             JOIN fee_campaigns fc ON fr.campaign_id = fc.id
             ORDER BY p.payment_date DESC, p.id DESC
-            LIMIT ?
             """;
         return jdbcTemplate.queryForList(sql, limit);
     }
 
-    public List searchApartments(String keyword, String status) {
+    public PageResult searchApartments(String keyword, String status, PageRequest page, Long id) {
         StringBuilder sql = new StringBuilder("""
             SELECT
                 a.id,
@@ -99,11 +101,11 @@ public class ReportRepository {
             sql.append(" AND a.status = ? ");
             params.add(status.trim().toUpperCase());
         }
-        sql.append(" ORDER BY a.floor ASC, a.apartment_code ASC");
-        return jdbcTemplate.queryForList(sql.toString(), params.toArray());
+        if(id!=null) { sql.append(" AND a.id=?"); params.add(id); }
+        return searchPage(sql.toString(),params,"a.floor ASC, a.apartment_code ASC, a.id ASC, h.id ASC",page,id);
     }
 
-    public List searchHouseholds(String keyword, String status) {
+    public PageResult searchHouseholds(String keyword, String status, PageRequest page, Long id) {
         StringBuilder sql = new StringBuilder("""
             SELECT
                 h.id,
@@ -133,11 +135,11 @@ public class ReportRepository {
             sql.append(" AND h.status = ? ");
             params.add(status.trim().toUpperCase());
         }
-        sql.append(" ORDER BY h.household_code ASC");
-        return jdbcTemplate.queryForList(sql.toString(), params.toArray());
+        if(id!=null) { sql.append(" AND h.id=?"); params.add(id); }
+        return searchPage(sql.toString(),params,"h.household_code ASC, h.id ASC",page,id);
     }
 
-    public List searchResidents(String keyword, String status) {
+    public PageResult searchResidents(String keyword, String status, PageRequest page, Long id) {
         StringBuilder sql = new StringBuilder("""
             SELECT
                 r.id,
@@ -171,11 +173,11 @@ public class ReportRepository {
             sql.append(" AND r.residence_status = ? ");
             params.add(status.trim().toUpperCase());
         }
-        sql.append(" ORDER BY a.apartment_code ASC, r.id ASC");
-        return jdbcTemplate.queryForList(sql.toString(), params.toArray());
+        if(id!=null) { sql.append(" AND r.id=?"); params.add(id); }
+        return searchPage(sql.toString(),params,"a.apartment_code ASC, r.id ASC",page,id);
     }
 
-    public List searchFeeRecords(String keyword, String status) {
+    public PageResult searchFeeRecords(String keyword, String status, PageRequest page, Long id) {
         StringBuilder sql = new StringBuilder("""
             SELECT
                 fr.id,
@@ -214,8 +216,15 @@ public class ReportRepository {
             sql.append(" AND fr.status = ? ");
             params.add(status.trim().toUpperCase());
         }
-        sql.append(" ORDER BY fc.billing_year DESC, fc.billing_month DESC, a.apartment_code ASC");
-        return jdbcTemplate.queryForList(sql.toString(), params.toArray());
+        if(id!=null) { sql.append(" AND fr.id=?"); params.add(id); }
+        return searchPage(sql.toString(),params,"fc.billing_year DESC, fc.billing_month DESC, a.apartment_code ASC, fr.id ASC",page,id);
     }
 
+    private PageResult searchPage(String sql,List<Object> args,String order,PageRequest page,Long id) {
+        long total=id==null?jdbcTemplate.queryForObject("SELECT COUNT(*) FROM ("+sql+") matching",Long.class,args.toArray()):0;
+        var values=new ArrayList<Object>(args); values.add(page.size()); values.add(page.offset());
+        var rows=FeeRepository.normalize(jdbcTemplate.queryForList(sql+" ORDER BY "+order+" LIMIT ? OFFSET ?",values.toArray()));
+        if(id!=null) total=rows.size();
+        return new PageResult(rows,page.metadata(total),Map.of());
+    }
 }

@@ -159,3 +159,8 @@ CREATE TABLE IF NOT EXISTS payments (
     CONSTRAINT fk_payments_fee_record FOREIGN KEY (fee_record_id) REFERENCES fee_records(id),
     CONSTRAINT fk_payments_user FOREIGN KEY (created_by) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- Bounded history and recent dashboard lookups.
+CREATE INDEX idx_payments_date_id ON payments(payment_date,id);
+CREATE INDEX idx_payments_record_date_id ON payments(fee_record_id,payment_date,id);
+CREATE INDEX idx_campaigns_period ON fee_campaigns(billing_year,billing_month,id);
+CREATE INDEX idx_campaigns_created ON fee_campaigns(created_at,id);
