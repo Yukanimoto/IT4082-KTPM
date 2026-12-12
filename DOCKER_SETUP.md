@@ -39,7 +39,8 @@ Sau khi các dịch vụ khởi động:
 
 - Frontend: http://localhost:5173
 - Backend API: http://localhost:8080/api
-- MySQL từ Windows: `localhost:3306`, database `bluemoon_db`, user `root`, password `ad12345)))`
+- MySQL từ Windows: `localhost:3306`, database `bluemoon_db`, user `bluemoon`, password `ktpm4082@`
+`
 
 Frontend được cấu hình gọi backend qua `http://localhost:8080/api`. Backend trong Docker kết nối MySQL qua hostname nội bộ `mysql:3306` — không đổi địa chỉ này thành `localhost` trong cấu hình Docker.
 

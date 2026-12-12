@@ -1,0 +1,7 @@
+.household-list { display: grid; gap: 12px; }
+.household-item { overflow: hidden; border: 1px solid var(--border); border-radius: 8px; }
+.household-heading { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: var(--surface-soft); }
+.household-toggle { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; min-height: 44px; padding: 8px; border: 0; border-radius: 6px; color: var(--primary); background: transparent; font-weight: 700; text-align: left; overflow-wrap: anywhere; }
+.household-toggle:hover { background: var(--blue-soft); }
+.household-arrow { flex: 0 0 16px; color: var(--blue); }
+.household-members { padding: 16px; border-top: 1px solid var(--border); }

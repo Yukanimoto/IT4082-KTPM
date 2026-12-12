@@ -13,6 +13,10 @@ import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.dao.EmptyResultDataAccessException;
 
 @Service
 public class FeeManagementService {
@@ -73,6 +77,16 @@ public class FeeManagementService {
         Map<String,Object> result=new LinkedHashMap<>(); result.put("items",rows); result.put("summary",repo.paymentTotals(keyword,fromDate,toDate,method,campaignId,householdId,apartmentCode)); result.put("limit",1000); return result;
     }
     public List<Map<String,Object>> recordPayments(long recordId){ return repo.recordPayments(recordId); }
+    public List<Map<String,Object>> paymentMembers(long recordId){ return repo.paymentMembers(recordId); }
+    public byte[] exportPayments(String keyword,String fromDate,String toDate,String method,Long campaignId,Long householdId,String apartmentCode) {
+        validateDateRange(fromDate,toDate);
+        List<Map<String,Object>> rows=repo.exportPayments(keyword,fromDate,toDate,method,campaignId,householdId,apartmentCode);
+        try (XSSFWorkbook workbook=new XSSFWorkbook(); ByteArrayOutputStream output=new ByteArrayOutputStream()) {
+            PaymentExcel.addSheet(workbook,rows);
+            workbook.write(output);
+            return output.toByteArray();
+        } catch (IOException ex) { throw new BusinessException("Không thể tạo file Excel giao dịch."); }
+    }
     private void validateDateRange(String fromDate,String toDate){
         try { LocalDate from=fromDate==null||fromDate.isBlank()?null:LocalDate.parse(fromDate); LocalDate to=toDate==null||toDate.isBlank()?null:LocalDate.parse(toDate); if(from!=null&&to!=null&&from.isAfter(to)) throw new BusinessException("Ngày bắt đầu không được lớn hơn ngày kết thúc."); }
         catch(DateTimeParseException ex){ throw new BusinessException("Ngày lọc không hợp lệ."); }
@@ -86,10 +100,21 @@ public class FeeManagementService {
         if(!List.of("CASH","BANK_TRANSFER").contains(method)) throw new BusinessException("Phương thức thanh toán không hợp lệ.");
         BigDecimal amount=decimal(r,"amount"),due=(BigDecimal)rec.get("amount_due"),paid=(BigDecimal)rec.get("amount_paid");
         if(amount.scale()>2||amount.signum()<=0||paid.add(amount).compareTo(due)>0) throw new BusinessException("Số tiền nộp phải lớn hơn 0 và không vượt quá công nợ.");
+        String payer=text(r,"payerName");
+        if(!text(r,"payerResidentId").isBlank()) {
+            long residentId;
+            try { residentId=new BigDecimal(text(r,"payerResidentId")).longValueExact(); if(residentId<=0) throw new ArithmeticException(); }
+            catch (RuntimeException ex) { throw new BusinessException("Thành viên nộp tiền không hợp lệ."); }
+            try { payer=repo.paymentMember(residentId,((Number)rec.get("household_id")).longValue()).get("full_name").toString(); }
+            catch (EmptyResultDataAccessException ex) { throw new BusinessException("Người nộp tiền không thuộc hộ gia đình của công nợ này."); }
+        }
+        if(payer.isBlank()) throw new BusinessException("Vui lòng chọn thành viên hoặc nhập tên người thực tế nộp tiền.");
+        if(payer.length()>100 || text(r,"note").length()>255) throw new BusinessException("Tên người nộp tối đa 100 ký tự, ghi chú tối đa 255 ký tự.");
         long actor;
         try { actor=repo.actor(username); } catch (org.springframework.dao.EmptyResultDataAccessException ex) { throw new BusinessException("Không tìm thấy tài khoản ghi nhận giao dịch."); }
         BigDecimal total=paid.add(amount);
-        long paymentId=repo.addPayment(id,amount,method,text(r,"payerName"),text(r,"note"),actor);
+        // Store a name snapshot so subsequent resident/owner changes do not rewrite payment history.
+        long paymentId=repo.addPayment(id,amount,method,payer,text(r,"note"),actor);
         repo.updateRecord(id,total,total.compareTo(due)==0?"PAID":"PARTIAL");
         Map<String,Object> result=new LinkedHashMap<>(repo.record(id));
         result.put("payment",repo.payment(paymentId));

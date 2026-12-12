@@ -40,5 +40,63 @@ and searchable but do not automatically schedule current resident status changes
 The migration has not been applied to the running database by this task.
 
 Frontend tests use Node's built-in runner (no additional libraries). They cover
-search filtering, not rendered UI/API interactions. Backend service tests use the
-existing JUnit/Mockito dependencies; the context test connects to existing MySQL.
+search filtering, date normalization, household grouping, and payer payloads.
+Backend tests use the existing JUnit/Mockito, JDBC, and Apache POI dependencies;
+the context test connects to existing MySQL.
+
+## Household heads and actual fee payers
+
+- The members page groups by household ID (not names), keeps empty households
+  visible, and expands one household at a time with the head listed first.
+- Reassignment selects an existing resident in the same ACTIVE household. The
+  household name, resident roles, and current membership roles update together;
+  the previous head becomes `Khác`. Ended memberships are not overwritten.
+- Board administrators can record a household payment from any of its residents
+  through `payerResidentId`, or explicitly enter another actual payer's name.
+  Selected resident names are resolved on the server, not trusted from the UI.
+  Manual payer entry starts empty rather than silently assuming the head paid.
+- Payments are credited to the existing household debt. `payments.payer_name`
+  stores the payer's name at payment time; subsequent resident renames, transfers,
+  and head changes do not update this snapshot. No payer backfill or database
+  migration is introduced by this feature. Missing historical payer names display
+  `Chưa ghi nhận`, never an inferred current household head.
+- Payment history and Excel use the same filters, including payer-name search.
+  On-screen history is capped at 1,000 transactions; aggregate totals and exports
+  are not capped. The history export is an XLSX file, and report exports preserve
+  `Khoan thu` while adding `Giao dich`, with separate head/payer columns and
+  numeric payment amounts and totals.
+
+### Regression checks
+
+Run `npm.cmd test`, `npm.cmd run lint`, and `npm.cmd run build` in the frontend.
+Run `mvnw.cmd clean test` in the backend for a clean build. A clean build also
+avoids stale IDE-generated classes when Maven and VS Code share `target`.
+
+`HouseholdPaymentDatabaseTest` is opt-in and uses the existing migrated MySQL
+schema, with all fixtures and changes rolled back. To enable it in PowerShell:
+
+```powershell
+$env:BLUEMOON_DB_TESTS = 'true'
+$env:BLUEMOON_TEST_DB_PASSWORD = $env:SPRING_DATASOURCE_PASSWORD
+.\mvnw.cmd '-Dspring.sql.init.mode=never' verify
+```
+
+Supply `BLUEMOON_TEST_DB_PASSWORD` with the local MySQL password if
+`SPRING_DATASOURCE_PASSWORD` is not set. Optional `BLUEMOON_TEST_DB_URL` and
+`BLUEMOON_TEST_DB_USER` override localhost/bluemoon defaults. Disabling SQL init
+for verification prevents the unrelated existing seed-repair script from running.
+Rolled-back test inserts may still advance MySQL AUTO_INCREMENT sequences.
+
+Validation on 2026-12-12: 21 frontend tests and 46 backend tests passed, including
+four MySQL regression tests and the application-context test; the frontend build
+and Maven package verification succeeded. Frontend lint had 0 errors and 12
+warnings (React effect/dependency and context-export warnings).
+
+Read-only headless Chrome checks against the packaged backend and production
+frontend also passed: household expansion/collapse, head-first member ordering,
+same-household reassignment choices, member/head payer selection, blank required
+manual payer entry, history payer filtering, and both live Excel downloads. No
+uncaught browser JavaScript exceptions were reported. Actual payment and head
+updates were exercised in the rolled-back MySQL tests rather than submitted
+against existing sample households. The original 15 payments, one building, and
+one user remained after verification.

@@ -11,7 +11,9 @@ const feeService = {
   closeCampaign: (id) => api.post(`/fees/campaigns/${id}/close`),
   receivables: (params) => api.get('/fees/receivables', { params }),
   pay: (id, data) => api.post(`/fees/records/${id}/payments`, data),
+  paymentMembers: (id) => api.get(`/fees/records/${id}/members`),
   paymentHistory: (params) => api.get('/fees/payments', { params }),
+  exportPayments: (params) => api.get('/fees/payments/export', { params, responseType: 'blob' }),
   recordPayments: (id, params) => api.get(`/fees/records/${id}/payments`, { params }),
 };
 

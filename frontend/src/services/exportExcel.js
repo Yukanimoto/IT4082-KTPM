@@ -4,9 +4,16 @@ export function exportExcel(filename, columns, rows) {
   // Excel on Windows needs the UTF-8 BOM to detect Vietnamese characters in CSV.
   const utf8Bom = new Uint8Array([0xef, 0xbb, 0xbf]);
   const blob = new Blob([utf8Bom, content], { type: 'text/csv;charset=utf-8;' });
+  downloadFile(filename.endsWith('.csv') ? filename : `${filename}.csv`, blob);
+}
+
+export function downloadFile(filename, blob) {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = filename.endsWith('.csv') ? filename : `${filename}.csv`;
+  const url = URL.createObjectURL(blob);
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
   link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 0);
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }

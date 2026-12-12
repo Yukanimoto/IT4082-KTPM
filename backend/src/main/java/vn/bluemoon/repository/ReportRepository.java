@@ -360,6 +360,34 @@ public class ReportRepository {
         return jdbcTemplate.queryForList(sql.toString(), params.toArray());
     }
 
+    public List<Map<String,Object>> exportPaymentRows(List<Long> campaignIds,Integer month,Integer year) {
+        StringBuilder sql=new StringBuilder("""
+            SELECT p.id AS paymentId,h.household_code AS householdCode,a.apartment_code AS apartmentCode,
+                   h.owner_name AS ownerName,p.payer_name AS payerName,ft.fee_name AS feeName,
+                   fc.campaign_name AS campaignName,fc.billing_month AS billingMonth,fc.billing_year AS billingYear,
+                   p.amount AS paymentAmount,p.payment_method AS paymentMethod,p.payment_date AS paymentDate,
+                   u.username AS createdByUsername,p.note
+            FROM payments p
+            JOIN fee_records fr ON fr.id=p.fee_record_id
+            JOIN households h ON h.id=fr.household_id
+            JOIN apartments a ON a.id=h.apartment_id
+            JOIN fee_campaigns fc ON fc.id=fr.campaign_id
+            JOIN fee_types ft ON ft.id=fc.fee_type_id
+            LEFT JOIN users u ON u.id=p.created_by
+            WHERE fc.id IN (""");
+        List<Object> params=new ArrayList<>();
+        sql.append(String.join(",",campaignIds.stream().map(id -> "?").toList())).append(")"); params.addAll(campaignIds);
+        if(month!=null) { sql.append(" AND fc.billing_month=?"); params.add(month); }
+        if(year!=null) { sql.append(" AND fc.billing_year=?"); params.add(year); }
+        Long buildingId=TenantContext.currentBuildingId();
+        if(buildingId!=null) {
+            sql.append(" AND p.building_id=? AND fr.building_id=? AND fc.building_id=? AND ft.building_id=? AND h.building_id=? AND a.building_id=?");
+            for(int i=0;i<6;i++) params.add(buildingId);
+        }
+        sql.append(" ORDER BY p.payment_date DESC,p.id DESC");
+        return jdbcTemplate.queryForList(sql.toString(),params.toArray());
+    }
+
     public List<Map<String, Object>> exportCampaigns(List<Long> campaignIds, Integer month, Integer year) {
         StringBuilder sql = new StringBuilder("SELECT fc.id, fc.billing_month AS billingMonth, fc.billing_year AS billingYear, ft.fee_name AS feeName FROM fee_campaigns fc JOIN fee_types ft ON ft.id=fc.fee_type_id WHERE fc.id IN (");
         List<Object> params = new ArrayList<>();

@@ -111,11 +111,9 @@ public class HousingService {
     }
     private void refreshApartment(long id) { repo.lock("apartments",id); repo.execute("UPDATE apartments SET status=CASE WHEN EXISTS(SELECT 1 FROM households WHERE apartment_id=? AND status='ACTIVE') THEN 'OCCUPIED' ELSE 'VACANT' END WHERE id=? AND status<>'MAINTENANCE'",id,id); }
     @Transactional public Map<String,Object> changeOwner(long householdId,long residentId) {
-        repo.lock("households",householdId); Map<String,Object> resident=repo.lock("residents",residentId);
+        activeHouse(householdId); Map<String,Object> resident=repo.lock("residents",residentId);
         if(((Number)resident.get("household_id")).longValue()!=householdId) throw new BusinessException("Cư dân không thuộc hộ gia đình này.");
-        repo.execute("UPDATE residents SET relation_to_owner='Khác' WHERE household_id=? AND relation_to_owner='Chủ hộ' AND id<>?",householdId,residentId);
-        repo.execute("UPDATE residents SET relation_to_owner='Chủ hộ' WHERE id=?",residentId);
-        repo.execute("UPDATE households SET owner_name=? WHERE id=?",resident.get("full_name"),householdId);
+        repo.changeOwner(householdId,residentId,resident.get("full_name").toString());
         return repo.get("residents",residentId);
     }
     @Transactional public void delete(String resource,long id) {

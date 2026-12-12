@@ -5,6 +5,9 @@ import org.springframework.web.bind.annotation.*;
 import vn.bluemoon.common.ApiResponse;
 import vn.bluemoon.service.FeeManagementService;
 import java.util.Map;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 
 @RestController @RequestMapping("/api/fees")
 public class FeeManagementController {
@@ -21,4 +24,13 @@ public class FeeManagementController {
     @PostMapping("/records/{id}/payments") public ResponseEntity<?> pay(@PathVariable long id,@RequestBody Map<String,Object> r,org.springframework.security.core.Authentication auth){return ResponseEntity.ok(ApiResponse.ok("Ghi nhận thanh toán thành công.",service.pay(id,r,auth.getName())));}
     @GetMapping("/payments") public ResponseEntity<?> payments(@RequestParam(required=false)String keyword,@RequestParam(required=false)String fromDate,@RequestParam(required=false)String toDate,@RequestParam(defaultValue="ALL")String paymentMethod,@RequestParam(required=false)Long campaignId,@RequestParam(required=false)Long householdId,@RequestParam(required=false)String apartmentCode){return ResponseEntity.ok(ApiResponse.ok("Lấy lịch sử thanh toán thành công.",service.paymentHistory(keyword,fromDate,toDate,paymentMethod,campaignId,householdId,apartmentCode)));}
     @GetMapping("/records/{id}/payments") public ResponseEntity<?> recordPayments(@PathVariable long id){return ResponseEntity.ok(ApiResponse.ok("Lấy lịch sử khoản phải thu thành công.",service.recordPayments(id)));}
+    @GetMapping("/records/{id}/members") public ResponseEntity<?> paymentMembers(@PathVariable long id){return ResponseEntity.ok(ApiResponse.ok("Lấy thành viên nộp tiền thành công.",service.paymentMembers(id)));}
+    @GetMapping(value="/payments/export",produces="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    public ResponseEntity<byte[]> exportPayments(@RequestParam(required=false)String keyword,@RequestParam(required=false)String fromDate,@RequestParam(required=false)String toDate,@RequestParam(defaultValue="ALL")String paymentMethod,@RequestParam(required=false)Long campaignId,@RequestParam(required=false)Long householdId,@RequestParam(required=false)String apartmentCode) {
+        byte[] file=service.exportPayments(keyword,fromDate,toDate,paymentMethod,campaignId,householdId,apartmentCode);
+        HttpHeaders headers=new HttpHeaders();
+        headers.setContentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
+        headers.setContentDisposition(ContentDisposition.attachment().filename("lich-su-giao-dich.xlsx").build());
+        return ResponseEntity.ok().headers(headers).body(file);
+    }
 }

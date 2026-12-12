@@ -193,6 +193,7 @@ public class ReportService {
             column = fixed.length; for (Long id : campaignOrder) { Cell cell = total.createCell(column++); cell.setCellValue(totals.getOrDefault(id, BigDecimal.ZERO).doubleValue()); cell.setCellStyle(headerStyle); }
             sheet.createFreezePane(0, 1); sheet.setAutoFilter(new org.apache.poi.ss.util.CellRangeAddress(0, Math.max(0, rowNumber - 1), 0, column - 1));
             for (int i = 0; i < column; i++) sheet.autoSizeColumn(i);
+            PaymentExcel.addSheet(workbook, reportRepository.exportPaymentRows(campaignIds, month, year));
             workbook.write(output); return output.toByteArray();
         } catch (IOException ex) { throw new BusinessException("Không thể tạo file Excel.", HttpStatus.INTERNAL_SERVER_ERROR); }
     }
