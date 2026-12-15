@@ -1,0 +1,81 @@
+:root {
+  --color-brand-900: #0f2747;
+  --color-brand-800: #16365d;
+  --color-primary-50: #eff6ff;
+  --color-primary-100: #dbeafe;
+  --color-primary-200: #bfdbfe;
+  --color-primary-500: #3b82f6;
+  --color-primary-600: #2563eb;
+  --color-primary-700: #1d4ed8;
+  --color-primary-800: #1e40af;
+  --color-background: #f6f8fc;
+  --color-surface: #fff;
+  --color-surface-muted: #f8fafc;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted: #606e83;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --control-border: #8391a5;
+  --color-success: #15803d;
+  --color-success-bg: #f0fdf4;
+  --color-danger: #b91c1c;
+  --color-danger-bg: #fef2f2;
+  --color-warning: #b45309;
+  --color-warning-bg: #fffbeb;
+  --color-info: #0369a1;
+  --color-info-bg: #f0f9ff;
+  --violet: #6941c6;
+  --violet-bg: #f4f0ff;
+  --teal: #0d9488;
+  --scrim: rgb(15 39 71 / 38%);
+  --ink: var(--color-text-primary);
+  --muted: var(--color-text-muted);
+  --secondary: var(--color-text-secondary);
+  --navy: var(--color-brand-900);
+  --blue: var(--color-primary-600);
+  --link: var(--color-primary-700);
+  --tint: var(--color-primary-50);
+  --surface: var(--color-surface);
+  --soft: var(--color-surface-muted);
+  --border: var(--color-border);
+  --line: 1px solid var(--border);
+  --r: 9px;
+  --card-radius: 14px;
+  --overlay-radius: 16px;
+  --shadow: 0 1px 2px rgb(15 23 42 / 4%);
+  --floating: 0 8px 24px rgb(15 23 42 / 10%);
+  --modal-shadow: 0 20px 60px rgb(15 23 42 / 16%);
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+  --s10: 40px;
+  --s12: 48px;
+  --s16: 64px;
+  --padding: var(--s6);
+  --gutter: var(--s8);
+  --small: 0.8125rem;
+  --caption: 0.75rem;
+  --body: 0.875rem;
+  --section: 1.125rem;
+  --title: 1.75rem;
+  --quick: 150ms ease;
+  --slide: 220ms ease;
+}
+@media (max-width: 1400px) {
+  :root {
+    --gutter: var(--s6);
+    --padding: var(--s5);
+  }
+}
+@media (max-width: 760px) {
+  :root {
+    --padding: var(--s4);
+    --gutter: var(--s4);
+    --title: 1.625rem;
+  }
+}

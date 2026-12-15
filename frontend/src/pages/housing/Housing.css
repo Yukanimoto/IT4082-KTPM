@@ -1,0 +1,10 @@
+.family {
+  display: grid;
+  gap: 12px;
+}
+.family > div {
+  padding: 12px;
+  background: var(--surface);
+  border: var(--line);
+  border-radius: var(--r);
+}

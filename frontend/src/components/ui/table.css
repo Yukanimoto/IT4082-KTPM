@@ -1,0 +1,189 @@
+.records {
+  padding: 0;
+  container-type: inline-size;
+}
+.table-title,
+.pagination {
+  padding: 14px var(--padding);
+}
+.table-title h2 span {
+  font-size: var(--small);
+  padding: 3px 9px;
+  background: var(--tint);
+  color: var(--link);
+  border-radius: 99px;
+  margin-left: 4px;
+}
+.scroll-table {
+  overflow: auto;
+  scroll-padding: 8px;
+}
+.scroll-table:focus-visible {
+  outline-offset: -3px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--small);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+td,
+th {
+  padding: 11px 12px;
+  border-block: var(--line);
+  min-width: 88px;
+  overflow-wrap: normal;
+}
+td > div {
+  overflow-wrap: anywhere;
+}
+th {
+  background: var(--soft);
+  font-weight: 600;
+  color: var(--secondary);
+  padding-block: 8px;
+  white-space: nowrap;
+}
+th button {
+  min-height: 28px;
+  font-weight: inherit;
+}
+th button:hover,
+th[aria-sort] {
+  color: var(--link);
+}
+th svg {
+  margin-left: 6px;
+}
+td:first-child,
+th:first-child {
+  padding-left: var(--padding);
+}
+td:last-child,
+th:last-child {
+  padding-right: var(--padding);
+}
+td:first-child,
+.amount {
+  font-weight: 600;
+  color: var(--navy);
+}
+td small {
+  display: block;
+  font-weight: 400;
+  font-size: var(--caption);
+}
+td.amount,
+th.amount {
+  text-align: right;
+  white-space: nowrap;
+}
+.tight {
+  min-width: 0;
+  width: 1%;
+  white-space: nowrap;
+}
+.tight .actions {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+tr:hover,
+tr:focus-within {
+  background: #f6faff;
+}
+.pagination {
+  color: var(--secondary);
+  font-size: var(--small);
+}
+.pagination select {
+  width: auto;
+  min-height: 36px;
+  padding: 6px;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+.filters .field {
+  flex: 1 1 148px;
+}
+.filters .field:has(input[type='search']) {
+  flex: 2 1 220px;
+}
+.filters .actions {
+  margin-left: auto;
+}
+.filters .btn {
+  min-height: 40px;
+}
+.records .expanded td {
+  padding: 16px;
+  background: var(--soft);
+}
+@container (max-width:740px) {
+  .scroll-table table,
+  .scroll-table tbody,
+  .scroll-table tr {
+    display: block;
+  }
+  .scroll-table thead {
+    display: block;
+  }
+  .scroll-table thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    background: var(--soft);
+    padding: 4px 12px;
+    gap: 12px;
+  }
+  .scroll-table th {
+    display: none;
+  }
+  .scroll-table th:has(button) {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    width: auto;
+  }
+  .scroll-table th button {
+    min-height: 40px;
+  }
+  .scroll-table tbody tr {
+    border-block-start: var(--line);
+    padding: 10px 0;
+  }
+  .scroll-table td:not(.expanded td) {
+    display: flex;
+    width: auto;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    white-space: normal;
+    border: none;
+    padding: 5px var(--padding);
+    text-align: right;
+  }
+  .scroll-table td:before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-weight: 400;
+    text-align: left;
+    flex: none;
+    max-width: 42%;
+  }
+  .scroll-table .tight .actions {
+    flex-wrap: wrap;
+    justify-content: end;
+  }
+  .pagination {
+    border-top: var(--line);
+    justify-content: center;
+  }
+  .pagination select {
+    min-height: 44px;
+  }
+}

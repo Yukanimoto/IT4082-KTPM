@@ -1,0 +1,62 @@
+.payment-summary {
+  background: var(--tint);
+  color: var(--navy);
+  padding: var(--padding);
+  border-radius: var(--r);
+  gap: 12px;
+}
+.payment-summary strong {
+  font-size: var(--section);
+  color: var(--link);
+}
+.payment-summary > div:last-child {
+  border-top: var(--line);
+  padding-top: 10px;
+}
+.review {
+  margin-top: 20px;
+}
+.balance-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin: 0;
+  padding-block: 12px;
+}
+.balance-strip > div {
+  flex: 1 1 160px;
+}
+.balance-strip dt {
+  font-size: var(--small);
+}
+.balance-strip dd {
+  font-size: var(--section);
+  font-weight: 600;
+  color: var(--navy);
+  font-variant-numeric: tabular-nums;
+}
+.balance-strip .outstanding dd {
+  color: var(--color-danger);
+}
+.ledger {
+  gap: var(--s4);
+}
+.ledger .filters {
+  padding-block: 14px;
+}
+.ledger td {
+  padding-block: 9px;
+}
+.ledger .badge {
+  white-space: nowrap;
+}
+.history-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+}
+.history-filters .actions {
+  margin: 0;
+}
+.history-filters .actions .btn {
+  flex: 1;
+}
